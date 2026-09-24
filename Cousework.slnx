@@ -1,0 +1,7 @@
+﻿<Solution>
+  <Project Path="RedBjorn.Utils.Runtime.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="RedBjorn.ProtoTiles.Map.Runtime.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="RedBjorn.Utils.Editor.csproj" />
+</Solution>
