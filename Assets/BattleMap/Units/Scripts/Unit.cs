@@ -1,0 +1,270 @@
+using System.Collections;
+using System.Collections.Generic;
+using Unity.VisualScripting;
+using UnityEditor;
+using UnityEngine;
+
+public enum UnitTeam
+{
+    Player,
+    Enemy
+}
+
+public class Unit : MonoBehaviour
+{
+    [Header("Данные юнита")]
+    public UnitBlueprint blueprint;
+    public UnitVisualDatabase visualDatabase;
+    public UnitTeam team = UnitTeam.Player;
+
+    [Header("Текущее состояние юнита")]
+    public Vector2Int gridPosition;
+    public RuntimeUnitStatus runtimeStats;
+
+    [Header("Настройки перемещения")]
+    public float moveSpeed = 4f;
+    public float jumpHeight = 0.6f;
+    public float verticalOffset = 0f;
+
+    [Header("Состояние смерти")]
+    public bool isDead = false;
+
+    private MapGenerator mapGenerator;
+    private GameObject currentVisualInstance;
+    private bool isMoving = false;
+
+    public void Initialize(UnitBlueprint data, Vector2Int startCoords, MapGenerator map)
+    {
+        blueprint = data;
+        gridPosition = startCoords;
+        mapGenerator = map;
+
+        runtimeStats = blueprint.CreateRuntimeStatus();
+
+        MapGenerator.CellData cell = mapGenerator.GetCell(gridPosition);
+        transform.position = GetExactSurfacePosition(cell.worldPosition);
+
+        SpawnVisualModel();
+    }
+
+    private void SpawnVisualModel()
+    {
+        if (visualDatabase == null || blueprint == null) return;
+        if(currentVisualInstance != null)
+        {
+            Destroy(currentVisualInstance);
+        }
+
+        GameObject prefab = visualDatabase.GetVisualPrefab(blueprint.raceData.raceType, blueprint.tierData.tierType, blueprint.classData.classType);
+
+        if(prefab != null)
+        {
+            currentVisualInstance = Instantiate(prefab, transform);
+            currentVisualInstance.transform.localPosition = Vector3.zero;
+            currentVisualInstance.transform.localRotation = Quaternion.identity;
+        }
+    }
+
+    public void StartTurn()
+    {
+        runtimeStats.currentAp = (int)runtimeStats.ActionPoints.Value;
+        runtimeStats.Evasion.RemoveModifierFromSource("ShieldWall");
+    }
+
+    #region Поиск пути и движение
+
+    public Dictionary<Vector2Int, int> GetReachableCells()
+    {
+        Dictionary<Vector2Int, int> costMap;
+        GetReachableCellsWithPath(out costMap);
+        return costMap;
+    }
+
+    public Dictionary<Vector2Int, Vector2Int> GetReachableCellsWithPath(out Dictionary<Vector2Int, int> costMap)
+    {
+        costMap = new Dictionary<Vector2Int, int>();
+        Dictionary<Vector2Int, Vector2Int> cameFrom = new Dictionary<Vector2Int, Vector2Int>();
+        Queue<Vector2Int> frontier = new Queue<Vector2Int>();
+
+        frontier.Enqueue(gridPosition);
+        costMap[gridPosition] = 0;
+
+        while(frontier.Count > 0)
+        {
+            Vector2Int current = frontier.Dequeue();
+            int currentCost = costMap[current];
+
+            foreach(Vector2Int neighbor in GetNeighbors(current))
+            {
+                MapGenerator.CellData neighborCell = mapGenerator.GetCell(neighbor);
+
+                if (!neighborCell.isWalkable) continue;
+
+                MapGenerator.CellData currentCell = mapGenerator.GetCell(current);
+                int heightDiff = Mathf.Abs(neighborCell.heightLevel - currentCell.heightLevel);
+
+                if (heightDiff >= 2) continue;
+
+                int moveCost = (heightDiff == 1) ? 2 : 1;
+                int newCost = currentCost + moveCost;
+
+                if(newCost <= runtimeStats.currentAp)
+                {
+                    if(!costMap.ContainsKey(neighbor) || newCost < costMap[neighbor])
+                    {
+                        costMap[neighbor] = newCost;
+                        cameFrom[neighbor] = current;
+                        frontier.Enqueue(neighbor);
+                    }
+                }
+            }
+        }
+
+        return cameFrom;
+    }
+
+    public List<Vector2Int> BuildPathToTarget(Vector2Int target, Dictionary<Vector2Int, Vector2Int> cameFrom)
+    {
+        List<Vector2Int> path = new List<Vector2Int>();
+        if(!cameFrom.ContainsKey(target) && target != gridPosition)
+            return path;
+
+        Vector2Int current = target;
+        while(current != gridPosition)
+        {
+            path.Add(current);
+            current = cameFrom[current];
+        }
+        path.Reverse();
+        return path;
+    }
+
+    public void MoveTo(List<Vector2Int> path)
+    {
+        if(isMoving || path == null || path.Count == 0) return;
+        StartCoroutine(FolowPathCoroutine(path));
+    }
+
+    private IEnumerator FolowPathCoroutine(List<Vector2Int> path)
+    {
+        isMoving = true;
+
+        foreach(Vector2Int targetCoords in path)
+        {
+            MapGenerator.CellData currentCell = mapGenerator.GetCell(gridPosition);
+            MapGenerator.CellData nextCell = mapGenerator.GetCell(targetCoords);
+
+            int heightDiff = Mathf.Abs(nextCell.heightLevel - currentCell.heightLevel);
+            int stepCost = (heightDiff == 1) ? 2 : 1;
+
+            Vector3 targetPos = GetExactSurfacePosition(nextCell.worldPosition);
+
+            Vector3 lookDir = (targetPos - transform.position);
+            lookDir.y = 0;
+            if (lookDir != Vector3.zero) transform.rotation = Quaternion.LookRotation(lookDir);
+
+            float t = 0f;
+            Vector3 startPos = transform.position;
+
+            while(t < 1f)
+            {
+                t += Time.deltaTime * moveSpeed;
+                Vector3 currentPos = Vector3.Lerp(startPos, targetPos, t);
+
+                if(heightDiff > 0)
+                {
+                    float arc = Mathf.Sin(t * Mathf.PI) * jumpHeight;
+                    currentPos.y += arc;
+                }
+
+                transform.position = currentPos;
+                yield return null;
+            }
+
+            transform.position = targetPos;
+            gridPosition = targetCoords;
+            runtimeStats.currentAp -= stepCost;
+
+        }
+
+        isMoving = false;
+    }
+
+    private Vector3 GetExactSurfacePosition(Vector3 cellWorldPosition)
+    {
+        return cellWorldPosition + Vector3.up * 0.5f;
+    }
+
+    private List<Vector2Int> GetNeighbors(Vector2Int axial)
+    {
+        List<Vector2Int> neighbors = new List<Vector2Int>();
+        Vector2Int[] directions = new Vector2Int[]
+        {
+            new Vector2Int(1, 0),
+            new Vector2Int(1, -1),
+            new Vector2Int(0, -1),
+            new Vector2Int(-1, 0),
+            new Vector2Int(-1, 1),
+            new Vector2Int(0, 1),
+        };
+
+        foreach (var dir in directions)
+        {
+            neighbors.Add(axial + dir);
+        }
+        return neighbors;
+    }
+
+    #endregion
+
+    #region Cпособность
+
+    public void UseAbilityOnTarget(Unit targetUnit, AbilityData ability)
+    {
+        if (runtimeStats.currentAp < ability.apCost)
+        {
+            Debug.Log("Недостаточно Очков Действия (AP)!");
+            return;
+        }
+
+        runtimeStats.currentAp -= ability.apCost;
+
+        ability.Execute(this, targetUnit);
+
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateStatsDisplay();
+        }
+    }
+
+    #endregion
+
+    #region Смерть
+
+    public void Die()
+    {
+        if (isDead) return;
+        isDead = true;
+
+        Debug.Log($"Юнит {blueprint.unitName} пал в бою и превратился в труп!");
+
+        if (UnitSelectionController.Instance != null)
+        {
+            UnitSelectionController.Instance.CheckAndDeselectDeadUnit(this);
+        }
+
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.allUnits.Remove(this);
+            // TurnManager.Instance.deadBodies.Add(this); // Раскомментирую, когда создам список трупов
+        }
+
+        Collider col = GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+
+        transform.Rotate(-90f, 0f, 0f);
+        transform.position -= new Vector3(0, 0f, 0);
+    }
+
+    #endregion
+}
