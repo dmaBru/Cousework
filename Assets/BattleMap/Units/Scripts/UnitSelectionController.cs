@@ -53,7 +53,7 @@ public class UnitSelectionController : MonoBehaviour
 
                     if (selectedUnit != null && selectedAbility != null)
                     {
-                        if (clickedUnit != selectedUnit)
+                        if (clickedUnit != selectedUnit && !clickedUnit.isDead)
                         {
                             int distance = Mathf.Max(
                                 Mathf.Abs(selectedUnit.gridPosition.x - clickedUnit.gridPosition.x),
@@ -77,11 +77,18 @@ public class UnitSelectionController : MonoBehaviour
 
                     if (clickedUnit.team == UnitTeam.Player)
                     {
-                        SelectUnit(clickedUnit);
+                        if (!clickedUnit.isDead)
+                        {
+                            SelectUnit(clickedUnit);
+                        }
+                        else
+                        {
+                            Debug.Log("Этот юнит мертв и не может действовать!");
+                        }
                     }
                     else
                     {
-                        Debug.Log("Это вражеский юнит! Им нельзя управлять (но можно атаковать способностью).");
+                        Debug.Log("Это вражеский юнит! Им нельзя управлять.");
                     }
                     return;
                 }
@@ -118,7 +125,7 @@ public class UnitSelectionController : MonoBehaviour
 
     public void SelectAbility(AbilityData ability)
     {
-        if (selectedUnit == null) return;
+        if (selectedUnit == null || selectedUnit.isDead) return;
 
         if (selectedUnit.runtimeStats.currentAp < ability.apCost)
         {
@@ -191,6 +198,8 @@ public class UnitSelectionController : MonoBehaviour
 
     private void SelectUnit(Unit unit)
     {
+        if (unit == null || unit.isDead) return;
+
         selectedUnit = unit;
         selectedAbility = null;
         ClearHighlights();

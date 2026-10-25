@@ -1,14 +1,21 @@
-using UnityEngine;
 using System.Collections.Generic;
 using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using static UnityEngine.EventSystems.EventTrigger;
 
 public class UnitHUDManager : MonoBehaviour
 {
     public static UnitHUDManager Instance { get; private set; }
 
+    [Header("Инидкатор хода")]
+    public TextMeshProUGUI turnPhaseText;
+    public TextMeshProUGUI roundNumberText;
+
     [Header("Панель статов")]
     public GameObject statsPanel;
+    public TextMeshProUGUI unitNameText;
     public TextMeshProUGUI hpText;
     public TextMeshProUGUI armorText;
     public TextMeshProUGUI apText;
@@ -18,7 +25,21 @@ public class UnitHUDManager : MonoBehaviour
     public Transform abilityButtonsContainer;
     public GameObject abilityButtonPrefab;
 
-    private List<GameObject> spawnedButtons = new List<GameObject>();
+    [Header("Окна окончания боя")]
+    public GameObject victoryPanel;
+    public TextMeshProUGUI victoryScoreText;
+    public Button victoryButton;
+
+    public GameObject defeatPanel;
+    public Button defeatButton;
+
+    private struct AbilityButtonEntry
+    {
+        public Button button;
+        public AbilityData ability;
+    }
+
+    private List<AbilityButtonEntry> spawnedButtons = new List<AbilityButtonEntry>();
     private Unit currentSelectedUnit;
 
     private void Awake()
@@ -30,6 +51,42 @@ public class UnitHUDManager : MonoBehaviour
     private void Start()
     {
         HideHUD();
+
+        if (victoryPanel != null) victoryPanel.SetActive(false);
+        if (defeatPanel != null) defeatPanel.SetActive(false);
+
+        if (victoryButton != null)
+        {
+            victoryButton.onClick.RemoveAllListeners();
+            victoryButton.onClick.AddListener(OnVictoryContinueClicked);
+        }
+
+        if (defeatButton != null)
+        {
+            defeatButton.onClick.RemoveAllListeners();
+            defeatButton.onClick.AddListener(OnDefeatRestartClicked);
+        }
+    }
+
+    public void UpdateTurnDisplay(GameTurnState state, int roundNumber)
+    {
+        if (roundNumberText != null)
+        {
+            roundNumberText.text = $"РАУНД {roundNumber}";
+        }
+        if (turnPhaseText != null)
+        {
+            if (state == GameTurnState.PlayerTurn)
+            {
+                turnPhaseText.text = "ХОД ИГРОКА";
+                turnPhaseText.color = new Color(0.2f, 0.9f, 0.3f);
+            }
+            else if (state == GameTurnState.EnemyTurn)
+            {
+                turnPhaseText.text = "ХОД ПРОТИВНИКА";
+                turnPhaseText.color = new Color(0.95f, 0.3f, 0.2f);
+            }
+        }
     }
 
     public void ShowUnitHUD(Unit unit)
@@ -55,9 +112,23 @@ public class UnitHUDManager : MonoBehaviour
         if (currentSelectedUnit == null || currentSelectedUnit.runtimeStats == null) return;
 
         var stats = currentSelectedUnit.runtimeStats;
+
+        if (unitNameText != null && currentSelectedUnit.blueprint != null)
+        {
+            unitNameText.text = currentSelectedUnit.blueprint.unitName;
+        }
+
         if (hpText != null) hpText.text = $"HP: {stats.currentHp} / {stats.MaxHP.Value}";
         if (armorText != null) armorText.text = $"Armor: {stats.currentArmor}";
         if (apText != null) apText.text = $"AP: {stats.currentAp} / {stats.ActionPoints.Value}";
+
+        foreach (var entry in spawnedButtons)
+        {
+            if (entry.button != null && entry.ability != null)
+            {
+                entry.button.interactable = stats.currentAp >= entry.ability.apCost;
+            }
+        }
     }
 
     private void RebuildAbilityButtons(Unit unit)
@@ -71,20 +142,21 @@ public class UnitHUDManager : MonoBehaviour
             if (abilityButtonPrefab != null && abilityButtonsContainer != null)
             {
                 GameObject btnObj = Instantiate(abilityButtonPrefab, abilityButtonsContainer);
-                spawnedButtons.Add(btnObj);
-
-                // текст кнопки
                 TextMeshProUGUI btnText = btnObj.GetComponentInChildren<TextMeshProUGUI>();
-                if (btnText != null) btnText.text = $"{ability.abilityName} ({ability.apCost} AP)";
+                if (btnText != null)
+                {
+                    btnText.text = $"{ability.abilityName} ({ability.apCost} AP)";
+                }
 
-                // Привязка клика по кнопке способности
                 Button btn = btnObj.GetComponent<Button>();
                 if (btn != null)
                 {
                     AbilityData capturedAbility = ability;
+                    btn.interactable = unit.runtimeStats.currentAp >= ability.apCost;
                     btn.onClick.AddListener(() => {
                         UnitSelectionController.Instance.SelectAbility(capturedAbility);
                     });
+                    spawnedButtons.Add(new AbilityButtonEntry { button = btn, ability = capturedAbility });
                 }
             }
         }
@@ -92,10 +164,50 @@ public class UnitHUDManager : MonoBehaviour
 
     private void ClearAbilityButtons()
     {
-        foreach (var btn in spawnedButtons)
+        foreach (var entry in spawnedButtons)
         {
-            if (btn != null) Destroy(btn);
+            if (entry.button != null) Destroy(entry.button.gameObject);
         }
         spawnedButtons.Clear();
+    }
+
+    public void ShowVictoryScreen(int scoreEarned)
+    {
+        HideHUD();
+        if (victoryPanel != null)
+        {
+            victoryPanel.SetActive(true);
+            if (victoryScoreText != null)
+            {
+                victoryScoreText.text = $"Битва выиграна!\nЗаработано очков душ: +{scoreEarned}";
+            }
+        }
+    }
+
+    public void ShowDefeatScreen()
+    {
+        HideHUD();
+        if (defeatPanel != null)
+        {
+            defeatPanel.SetActive(true);
+        }
+    }
+
+    private void OnVictoryContinueClicked()
+    {
+        if (Application.CanStreamedLevelBeLoaded("GlobalMapScene"))
+        {
+            SceneManager.LoadScene("GlobalMapScene");
+        }
+        else
+        {
+            Debug.Log("GlobalMapScene не в Build Settings. Перезагружаем текущую сцену.");
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+    }
+
+    private void OnDefeatRestartClicked()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 }

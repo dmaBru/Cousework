@@ -1,7 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
-using UnityEditor;
 using UnityEngine;
 
 public enum UnitTeam
@@ -67,9 +65,37 @@ public class Unit : MonoBehaviour
 
     public void StartTurn()
     {
+        if (isDead) return;
         runtimeStats.currentAp = (int)runtimeStats.ActionPoints.Value;
         runtimeStats.Evasion.RemoveModifierFromSource("ShieldWall");
     }
+
+    #region Получение урона и здоровье
+
+    public void TakeDamage(float rawDamage)
+    {
+        if (isDead) return;
+        int currentArmor = runtimeStats.currentArmor;
+        if (currentArmor > 0)
+        {
+            float hpDamage = rawDamage * 0.2f;
+            runtimeStats.currentHp = Mathf.Max(0, runtimeStats.currentHp - Mathf.RoundToInt(hpDamage));
+
+            runtimeStats.currentArmor = Mathf.Max(0, currentArmor - Mathf.RoundToInt(rawDamage));
+            Debug.Log($"{blueprint.unitName} получил урон по броне. Остаток брони: {runtimeStats.currentArmor}, HP: {runtimeStats.currentHp}");
+        }
+        else
+        {
+            runtimeStats.currentHp = Mathf.Max(0, runtimeStats.currentHp - Mathf.RoundToInt(rawDamage));
+            Debug.Log($"{blueprint.unitName} получил чистый урон {rawDamage:F1}. Остаток HP: {runtimeStats.currentHp}");
+        }
+        if (runtimeStats.currentHp <= 0)
+        {
+            Die();
+        }
+    }
+
+    #endregion
 
     #region Поиск пути и движение
 
@@ -84,6 +110,9 @@ public class Unit : MonoBehaviour
     {
         costMap = new Dictionary<Vector2Int, int>();
         Dictionary<Vector2Int, Vector2Int> cameFrom = new Dictionary<Vector2Int, Vector2Int>();
+
+        if (isDead) return cameFrom;
+
         Queue<Vector2Int> frontier = new Queue<Vector2Int>();
 
         frontier.Enqueue(gridPosition);
@@ -99,6 +128,11 @@ public class Unit : MonoBehaviour
                 MapGenerator.CellData neighborCell = mapGenerator.GetCell(neighbor);
 
                 if (!neighborCell.isWalkable) continue;
+
+                if (TurnManager.Instance != null && TurnManager.Instance.IsCellOccupiedByAliveUnit(neighbor))
+                {
+                    continue;
+                }
 
                 MapGenerator.CellData currentCell = mapGenerator.GetCell(current);
                 int heightDiff = Mathf.Abs(neighborCell.heightLevel - currentCell.heightLevel);
@@ -141,7 +175,7 @@ public class Unit : MonoBehaviour
 
     public void MoveTo(List<Vector2Int> path)
     {
-        if(isMoving || path == null || path.Count == 0) return;
+        if(isDead || isMoving || path == null || path.Count == 0) return;
         StartCoroutine(FolowPathCoroutine(path));
     }
 
@@ -217,10 +251,12 @@ public class Unit : MonoBehaviour
 
     #endregion
 
-    #region Cпособность
+    #region Cпособности
 
     public void UseAbilityOnTarget(Unit targetUnit, AbilityData ability)
     {
+        if (isDead) return;
+
         if (runtimeStats.currentAp < ability.apCost)
         {
             Debug.Log("Недостаточно Очков Действия (AP)!");
@@ -246,7 +282,10 @@ public class Unit : MonoBehaviour
         if (isDead) return;
         isDead = true;
 
-        Debug.Log($"Юнит {blueprint.unitName} пал в бою и превратился в труп!");
+        if (runtimeStats != null)
+        {
+            runtimeStats.currentAp = 0;
+        }
 
         if (UnitSelectionController.Instance != null)
         {
@@ -256,14 +295,22 @@ public class Unit : MonoBehaviour
         if (TurnManager.Instance != null)
         {
             TurnManager.Instance.allUnits.Remove(this);
-            // TurnManager.Instance.deadBodies.Add(this); // Раскомментирую, когда создам список трупов
+
+            if (!TurnManager.Instance.deadBodies.Contains(this))
+            {
+                TurnManager.Instance.deadBodies.Add(this);
+            }
+
+            TurnManager.Instance.CheckBattleEndCondition();
         }
 
-        Collider col = GetComponent<Collider>();
-        if (col != null) col.enabled = false;
+        Collider[] allCols = GetComponentsInChildren<Collider>();
+        foreach (var col in allCols)
+        {
+            col.enabled = false;
+        }
 
         transform.Rotate(-90f, 0f, 0f);
-        transform.position -= new Vector3(0, 0f, 0);
     }
 
     #endregion

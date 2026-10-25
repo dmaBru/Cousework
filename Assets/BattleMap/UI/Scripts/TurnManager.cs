@@ -17,9 +17,11 @@ public class TurnManager : MonoBehaviour
     [Header("Состояние хода")]
     public GameTurnState currentState = GameTurnState.PlayerTurn;
     public int currentTurnNumber = 1;
+    public bool isBattleOver = false;
 
     [Header("Список юнитов на арене")]
     public List<Unit> allUnits = new List<Unit>();
+    public List<Unit> deadBodies = new List<Unit>();
 
     [Header("UI элементы")]
     public Button endTurnButton;
@@ -32,7 +34,22 @@ public class TurnManager : MonoBehaviour
 
     private void Start()
     {
+        InitEndTurnButton();
         StartCoroutine(InitTurnRoutine());
+    }
+
+    private void InitEndTurnButton()
+    {
+        if (endTurnButton == null)
+        {
+            GameObject btnObj = GameObject.Find("EndTurn");
+            if (btnObj != null) endTurnButton = btnObj.GetComponent<Button>();
+        }
+        if (endTurnButton != null)
+        {
+            endTurnButton.onClick.RemoveAllListeners();
+            endTurnButton.onClick.AddListener(EndPlayerTurn);
+        }
     }
 
     private IEnumerator InitTurnRoutine()
@@ -45,13 +62,123 @@ public class TurnManager : MonoBehaviour
     public void FindAllUnitsOnScene()
     {
         allUnits.Clear();
+        deadBodies.Clear();
         Unit[] foundUnits = FindObjectsByType<Unit>(FindObjectsSortMode.None);
-        allUnits.AddRange(foundUnits);
+
+        foreach (var u in foundUnits)
+        {
+            if (u.isDead)
+            {
+                deadBodies.Add(u);
+            }
+            else
+            {
+                allUnits.Add(u);
+            }
+        }
+    }
+
+    public bool IsCellOccupiedByAliveUnit(Vector2Int coords)
+    {
+        foreach (var unit in allUnits)
+        {
+            if (unit != null && !unit.isDead && unit.gridPosition == coords)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void CheckBattleEndCondition()
+    {
+        if (isBattleOver) return;
+
+        int alivePlayers = 0;
+        int aliveEnemies = 0;
+        foreach (var unit in allUnits)
+        {
+            if (unit != null && !unit.isDead)
+            {
+                if (unit.team == UnitTeam.Player) alivePlayers++;
+                else if (unit.team == UnitTeam.Enemy) aliveEnemies++;
+            }
+        }
+        // Победа: все враги мертвы
+        if (aliveEnemies == 0 && alivePlayers > 0)
+        {
+            TriggerVictory();
+        }
+        // Поражение: все союзники мертвы
+        else if (alivePlayers == 0)
+        {
+            TriggerDefeat();
+        }
+    }
+
+    private void TriggerVictory()
+    {
+        isBattleOver = true;
+        Debug.Log("=== ПОБЕДА В БОЮ! ===");
+
+        if (endTurnButton != null) endTurnButton.interactable = false;
+
+        if (UnitSelectionController.Instance != null)
+        {
+            UnitSelectionController.Instance.DeselectCurrentUnit();
+            UnitSelectionController.Instance.enabled = false;
+        }
+
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.ShowVictoryScreen(15); // +15 очков по GDD
+        }
+    }
+
+    private void TriggerDefeat()
+    {
+        isBattleOver = true;
+        Debug.Log("=== ПОРАЖЕНИЕ! ===");
+
+        if (endTurnButton != null) endTurnButton.interactable = false;
+        if (UnitSelectionController.Instance != null)
+        {
+            UnitSelectionController.Instance.DeselectCurrentUnit();
+            UnitSelectionController.Instance.enabled = false;
+        }
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.ShowDefeatScreen();
+        }
+    }
+
+    public Unit GetUnitAtCell(Vector2Int coords)
+    {
+        foreach (var unit in allUnits)
+        {
+            if (unit != null && !unit.isDead && unit.gridPosition == coords)
+            {
+                return unit;
+            }
+        }
+        return null;
+    }
+
+    public Unit GetCorpseAtCell(Vector2Int coords)
+    {
+        foreach (var corpse in deadBodies)
+        {
+            if (corpse != null && corpse.isDead && corpse.gridPosition == coords)
+            {
+                return corpse;
+            }
+        }
+        return null;
     }
 
     public void EndPlayerTurn()
     {
-        if (currentState != GameTurnState.PlayerTurn)
+        if (isBattleOver || currentState != GameTurnState.PlayerTurn)
         {
             return;
         }
@@ -61,6 +188,8 @@ public class TurnManager : MonoBehaviour
 
     private void StartPlayerTurn()
     {
+        if (isBattleOver) return;
+
         currentState = GameTurnState.PlayerTurn;
 
         if (endTurnButton != null)
@@ -68,11 +197,16 @@ public class TurnManager : MonoBehaviour
             endTurnButton.interactable = true;
         }
 
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateTurnDisplay(GameTurnState.PlayerTurn, currentTurnNumber);
+        }
+
         Debug.Log($"--- НАЧАЛО ХОДА ИГРОКА№ {currentTurnNumber} ---");
 
         foreach (var unit in allUnits)
         {
-            if (unit != null && unit.team == UnitTeam.Player)
+            if (unit != null && unit.team == UnitTeam.Player && !unit.isDead)
             {
                 unit.StartTurn();
             }
@@ -123,13 +257,22 @@ public class TurnManager : MonoBehaviour
             endTurnButton.interactable = false;
         }
 
-        Debug.Log("=== ХОД ПРОТИВНИКА (ИИ думает...) ===");
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateTurnDisplay(GameTurnState.EnemyTurn, currentTurnNumber);
+        }
+
+        if (UnitSelectionController.Instance != null)
+        {
+            UnitSelectionController.Instance.DeselectCurrentUnit();
+        }
+
+        Debug.Log("=== ХОД ПРОТИВНИКА ===");
 
         yield return new WaitForSeconds(0.5f);
 
-        // 1. Находим всех живых врагов на сцене
         List<Unit> enemies = new List<Unit>();
-        foreach (Unit unit in allUnits) // Предполагается, что allUnits — это список всех юнитов на сцене
+        foreach (Unit unit in allUnits)
         {
             if (unit != null && unit.team == UnitTeam.Enemy && !unit.isDead)
             {
@@ -137,41 +280,24 @@ public class TurnManager : MonoBehaviour
             }
         }
 
-        // 2. Если врагов нет, сразу возвращаем ход игроку
-        if (enemies.Count == 0)
+        if (enemies.Count > 0)
         {
-            Debug.Log("На поле нет живых врагов!");
-        }
-        else
-        {
-            // 3. Запускаем ход для каждого врага по очереди
             foreach (var enemy in enemies)
             {
-                if (enemy.isDead) continue;
+                if (enemy.isDead || isBattleOver) continue;
 
                 enemy.StartTurn();
 
-                bool isEnemyTurnFinished = false;
-
-                // Запускаем ИИ для текущего врага и ждем, пока он закончит
                 if (EnemyAI.Instance != null)
                 {
                     yield return StartCoroutine(EnemyAI.Instance.ExecuteEnemyTurn(enemy, () => {
-                        isEnemyTurnFinished = true;
                     }));
                 }
-                else
-                {
-                    // На случай, если компонент EnemyAI забыли повесить на сцену
-                    isEnemyTurnFinished = true;
-                }
 
-                // Небольшая пауза между ходами разных врагов
-                yield return new WaitForSeconds(0.3f);
+                yield return new WaitForSeconds(0.5f);
             }
         }
 
-        // 4. Когда все враги походили, переходим к новому раунду игрока
         currentTurnNumber++;
         StartPlayerTurn();
     }

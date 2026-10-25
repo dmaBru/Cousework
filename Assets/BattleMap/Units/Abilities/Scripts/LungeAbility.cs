@@ -18,28 +18,7 @@ public class LungeAbility : AbilityData
 
         float rawDamage = Random.Range(user.runtimeStats.MinDamage.Value, user.runtimeStats.MaxDamage.Value + 1) * valueMultiplier;
 
-        int currentArmor = target.runtimeStats.currentArmor;
-
-        if (currentArmor > 0)
-        {
-            // Если броня есть — наносим урон по броне и 25% урона по HP
-            target.runtimeStats.currentArmor = Mathf.Max(0, currentArmor - Mathf.RoundToInt(rawDamage));
-
-            float hpDamage = rawDamage * 0.25f;
-            target.runtimeStats.currentHp = Mathf.Max(0, target.runtimeStats.currentHp - Mathf.RoundToInt(hpDamage));
-
-            Debug.Log($"Удар по броне: {rawDamage:F1} | Броня врага: {target.runtimeStats.currentArmor} | HP врага: {target.runtimeStats.currentHp}");
-        }
-        else
-        {
-            target.runtimeStats.currentHp = Mathf.Max(0, target.runtimeStats.currentHp - Mathf.RoundToInt(rawDamage));
-
-            Debug.Log($"Урон: {rawDamage:F1} | Броня врага: {target.runtimeStats.currentArmor:F1} | HP врага: {target.runtimeStats.currentHp}");
-        }
-
-        if (target.runtimeStats.currentHp <= 0)
-        {
-            target.Die();
-        }
+        target.TakeDamage(rawDamage);
+        
     }
 }
