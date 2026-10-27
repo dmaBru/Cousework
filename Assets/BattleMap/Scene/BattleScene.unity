@@ -935,7 +935,7 @@ MonoBehaviour:
   enableEdgePanning: 0
   edgeBorderSize: 60
   pitch: 55
-  rotationSpeed: 80
+  rotationSpeed: 5
   distance: 18
   zoomSpeed: 15
   minDistance: 5
