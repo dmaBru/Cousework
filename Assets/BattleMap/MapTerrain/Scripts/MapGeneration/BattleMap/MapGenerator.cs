@@ -99,7 +99,9 @@ public class MapGenerator : MonoBehaviour
 
             int height = Mathf.FloorToInt(noiseValue * (maxTerrainHeight + 1));
 
-            if(coords.x <= playerSpawnWidth)
+            int col = coords.x + (coords.y >> 1);
+
+            if (col < playerSpawnWidth)
             {
                 height = Mathf.Min(height, 1);
             }
@@ -192,8 +194,9 @@ public class MapGenerator : MonoBehaviour
         foreach(var coords in keys)
         {
             CellData cell = grid[coords];
+            int col = coords.x + (coords.y >> 1);
 
-            if(coords.x <= playerSpawnWidth || cell.hasStructure || !cell.isWalkable)
+            if (col < playerSpawnWidth || cell.hasStructure || !cell.isWalkable)
             {
                 continue;
             }

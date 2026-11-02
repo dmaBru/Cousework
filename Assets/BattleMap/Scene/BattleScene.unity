@@ -152,9 +152,13 @@ MonoBehaviour:
   mapGenerator: {fileID: 60779529}
   visualDatabase: {fileID: 11400000, guid: cd1c03e6fa51ac44ca023956c5eeb978, type: 2}
   baseUnitPrefab: {fileID: 9215013288544068687, guid: 5484ce6b9cf111d4fb321abcd4d95e0c, type: 3}
-  unitToSpawn: {fileID: 11400000, guid: 702fbd71ee1228547b06b5013fcc1aee, type: 2}
-  spawnCoordinates: {x: 1, y: 1}
   unitTeam: 0
+  fallbackRoster:
+  - {fileID: 11400000, guid: 141571ecd61538b4db34983869c61d08, type: 2}
+  - {fileID: 11400000, guid: a2e8261d189a1a8429faf43f9c24b0d8, type: 2}
+  - {fileID: 11400000, guid: 573550636a454bd488357ad33ea3e383, type: 2}
+  singleUnitToSpawn: {fileID: 11400000, guid: 702fbd71ee1228547b06b5013fcc1aee, type: 2}
+  spawnCoordinates: {x: 1, y: 1}
 --- !u!114 &33257182
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235,7 +239,7 @@ MonoBehaviour:
   heightStep: 1
   noiseScale: 0.1
   maxTerrainHeight: 3
-  playerSpawnWidth: 0
+  playerSpawnWidth: 3
   hexTilePrefab: {fileID: 2163379208658750745, guid: c7caa96e96df5ff4487f11f01047cfa5, type: 3}
   poiPrefabs:
   - {fileID: 7421631894300956532, guid: 497237f372675f347abe996b08a1cc2e, type: 3}
@@ -323,7 +327,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -590, y: 0}
-  m_SizeDelta: {x: 330.1, y: 50}
+  m_SizeDelta: {x: 600, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &93892094
 MonoBehaviour:
@@ -1049,9 +1053,13 @@ MonoBehaviour:
   mapGenerator: {fileID: 60779529}
   visualDatabase: {fileID: 11400000, guid: cd1c03e6fa51ac44ca023956c5eeb978, type: 2}
   baseUnitPrefab: {fileID: 9215013288544068687, guid: f6496c86229247f46b1eda731a63ecdc, type: 3}
-  unitToSpawn: {fileID: 11400000, guid: d1c16c52d33b14d4a9aa0ba302bcca5b, type: 2}
-  spawnCoordinates: {x: 5, y: 4}
   unitTeam: 1
+  fallbackRoster:
+  - {fileID: 11400000, guid: 5f53f5f8fb20d9344a5581e34b07a89b, type: 2}
+  - {fileID: 11400000, guid: d696ffd02f2a3ae4f82d35726cfa8b7d, type: 2}
+  - {fileID: 11400000, guid: 2dae12b64d1f95845a7d03eb64606ccf, type: 2}
+  singleUnitToSpawn: {fileID: 11400000, guid: d1c16c52d33b14d4a9aa0ba302bcca5b, type: 2}
+  spawnCoordinates: {x: 5, y: 4}
 --- !u!4 &374903774
 Transform:
   m_ObjectHideFlags: 0
@@ -1457,7 +1465,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: 15, y: -40}
-  m_SizeDelta: {x: 485.3, y: 50}
+  m_SizeDelta: {x: 700, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &470892630
 MonoBehaviour:
@@ -2880,8 +2888,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C
-    \u0431\u043E\u0439"
+  m_text: "\u0417\u0430\u043A\u043E\u043D\u0447\u0438\u0442\u044C \u0437\u0430\u0431\u0435\u0433\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

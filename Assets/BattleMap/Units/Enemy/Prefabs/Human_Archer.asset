@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: af3699569c7e9b047b112aeb54538b5f, type: 3}
-  m_Name: UnitBlueprint_
+  m_Name: Human_Archer
   m_EditorClassIdentifier: Assembly-CSharp::UnitBlueprint
-  unitName: 
-  raceData: {fileID: 11400000, guid: 67d98e198b0e0e743a7be1f4c26605f1, type: 2}
-  classData: {fileID: 11400000, guid: 5ce7a576033af374ba5e74452c799cfe, type: 2}
-  tierData: {fileID: 11400000, guid: ae71b81503b065547a70212035440ddf, type: 2}
+  unitName: "\u041B\u0443\u0447\u043D\u0438\u043A-\u0427\u0435\u043B\u043E\u0432\u0435\u043A"
+  raceData: {fileID: 11400000, guid: 9d48c2a279df5d144af2b7d3bf61a1a2, type: 2}
+  classData: {fileID: 11400000, guid: 95f1101cf17f17e4092eaa28682f834f, type: 2}
+  tierData: {fileID: 11400000, guid: dad06192486720b4d9fe21ae24f5019e, type: 2}

@@ -10,18 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5ee5fd2d7c7f71746be3d496ddd79efd, type: 3}
-  m_Name: Class_
+  m_Name: Class_Archer
   m_EditorClassIdentifier: Assembly-CSharp::ClassData
-  classType: 0
-  className: 
-  baseHp: 10
-  baseArmor: 3
-  baseAP: 5
-  baseInitiative: 12
-  baseMinDamage: 2
-  baseMaxDamage: 6
-  baseAccuracy: 90
-  baseEvasion: 15
+  classType: 2
+  className: "\u041B\u0443\u0447\u043D\u0438\u043A"
+  baseHp: 40
+  baseArmor: 5
+  baseAP: 10
+  baseInitiative: 14
+  baseMinDamage: 3
+  baseMaxDamage: 7
+  baseAccuracy: 85
+  baseEvasion: 25
   classAbilities:
-  - {fileID: 11400000, guid: b405d2cd887e8a844b2facb8f6bc641c, type: 2}
-  - {fileID: 11400000, guid: a18596ef99c0bb1498cc7bad8c65d8b9, type: 2}
+  - {fileID: 11400000, guid: 0ed7dee44ca42804dbb4c5b045d05783, type: 2}
+  - {fileID: 11400000, guid: d6ef48b6e6b90a045b9047ec91677766, type: 2}

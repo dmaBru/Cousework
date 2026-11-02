@@ -70,16 +70,31 @@ public class Unit : MonoBehaviour
         runtimeStats.Evasion.RemoveModifierFromSource("ShieldWall");
     }
 
-    #region Получение урона и здоровье
+    #region Получение урона, исцеление и здоровье
 
-    public void TakeDamage(float rawDamage)
+    public void Heal(int amount)
+    {
+        if (isDead) return;
+        int maxHp = Mathf.RoundToInt(runtimeStats.MaxHP.Value);
+        runtimeStats.currentHp = Mathf.Min(maxHp, runtimeStats.currentHp + amount);
+        Debug.Log($"{blueprint.unitName} восстановил {amount} HP! Текущее HP: {runtimeStats.currentHp}/{maxHp}");
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateStatsDisplay();
+        }
+    }
+
+    public void TakeDamage(float rawDamage, bool pierceArmor = true)
     {
         if (isDead) return;
         int currentArmor = runtimeStats.currentArmor;
         if (currentArmor > 0)
         {
-            float hpDamage = rawDamage * 0.2f;
-            runtimeStats.currentHp = Mathf.Max(0, runtimeStats.currentHp - Mathf.RoundToInt(hpDamage));
+            if (pierceArmor)
+            {
+                float hpDamage = rawDamage * 0.2f;
+                runtimeStats.currentHp = Mathf.Max(0, runtimeStats.currentHp - Mathf.RoundToInt(hpDamage));
+            }
 
             runtimeStats.currentArmor = Mathf.Max(0, currentArmor - Mathf.RoundToInt(rawDamage));
             Debug.Log($"{blueprint.unitName} получил урон по броне. Остаток брони: {runtimeStats.currentArmor}, HP: {runtimeStats.currentHp}");
@@ -314,4 +329,19 @@ public class Unit : MonoBehaviour
     }
 
     #endregion
+
+    #region Перемещение без траты AP(для фазы расстановки)
+
+    public void SetGridPosition(Vector2Int newCoords)
+    {
+        gridPosition = newCoords;
+        if (mapGenerator != null && mapGenerator.AllGridCells.ContainsKey(newCoords))
+        {
+            MapGenerator.CellData cell = mapGenerator.GetCell(newCoords);
+            transform.position = GetExactSurfacePosition(cell.worldPosition);
+        }
+    }
+
+    #endregion
+
 }

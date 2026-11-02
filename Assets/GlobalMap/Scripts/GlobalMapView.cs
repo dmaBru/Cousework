@@ -36,7 +36,17 @@ public class GlobalMapView : MonoBehaviour
         }
         nodePositions.Clear();
 
-        List<List<MapNode>> mapData = generator.GenerateMap();
+        List<List<MapNode>> mapData;
+
+        if (RunManager.HasActiveRun)
+        {
+            mapData = RunManager.CurrentMapLayers;
+        }
+        else
+        {
+            mapData = generator.GenerateMap();
+            RunManager.StartNewRun(mapData);
+        }
 
         float totalHeight = ((mapData.Count - 1) * stepY) + bottomPadding + 100f;
         contentTransform.sizeDelta = new Vector2(contentTransform.sizeDelta.x, totalHeight);

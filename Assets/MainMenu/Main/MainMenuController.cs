@@ -36,7 +36,8 @@ public class MainMenuController : MonoBehaviour
 
     public void OnNewGameClicked()
     {
-        Debug.Log("[MainMenu] Запуск новой игры -> Переход на " + globalMapSceneName);
+        Debug.Log("[MainMenu] Запуск новой игры -> Сброс забега и переход на " + globalMapSceneName);
+        RunManager.ResetRun();
         SceneManager.LoadScene(globalMapSceneName);
     }
 

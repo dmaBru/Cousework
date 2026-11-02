@@ -10,18 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5ee5fd2d7c7f71746be3d496ddd79efd, type: 3}
-  m_Name: Spear
+  m_Name: Class_Swordsman
   m_EditorClassIdentifier: Assembly-CSharp::ClassData
-  classType: 0
-  className: 
-  baseHp: 12
-  baseArmor: 3
-  baseAP: 5
-  baseInitiative: 6
-  baseMinDamage: 2
-  baseMaxDamage: 6
-  baseAccuracy: 90
+  classType: 1
+  className: "\u041C\u0435\u0447\u043D\u0438\u043A"
+  baseHp: 60
+  baseArmor: 15
+  baseAP: 10
+  baseInitiative: 10
+  baseMinDamage: 4
+  baseMaxDamage: 8
+  baseAccuracy: 80
   baseEvasion: 15
   classAbilities:
-  - {fileID: 11400000, guid: 5cc1767b3becf2a438dfb2810e4c1d85, type: 2}
-  - {fileID: 11400000, guid: 28cf2a6d19e14ba42be986f15a789959, type: 2}
+  - {fileID: 11400000, guid: a27497959a3f929448fd8e689da0e92c, type: 2}
+  - {fileID: 11400000, guid: 7eca2545e9dfc3d42be1e7a905bd0de7, type: 2}

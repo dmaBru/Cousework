@@ -48,6 +48,19 @@ public class UnitSelectionController : MonoBehaviour
             if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, ~0, QueryTriggerInteraction.Ignore))
             {
                 Unit clickedUnit = hit.collider.GetComponentInParent<Unit>();
+                HexCellRef cellRef = hit.collider.GetComponentInParent<HexCellRef>();
+
+                if (TurnManager.Instance != null && TurnManager.Instance.currentState == GameTurnState.Deployment)
+                {
+                    HandleDeploymentClick(clickedUnit, cellRef);
+                    return;
+                }
+
+                if (TurnManager.Instance != null && TurnManager.Instance.currentState != GameTurnState.PlayerTurn)
+                {
+                    return;
+                }
+
                 if (clickedUnit != null)
                 {
 
@@ -63,9 +76,16 @@ public class UnitSelectionController : MonoBehaviour
 
                             if (distance <= selectedAbility.range)
                             {
-                                selectedUnit.UseAbilityOnTarget(clickedUnit, selectedAbility);
-                                ClearHighlights();
-                                DeselectCurrentUnit();
+                                if (selectedAbility.targetsGround)
+                                {
+                                    ExecuteAreaAbility(selectedAbility, clickedUnit.gridPosition);
+                                }
+                                else
+                                {
+                                    selectedUnit.UseAbilityOnTarget(clickedUnit, selectedAbility);
+                                    ClearHighlights();
+                                    DeselectCurrentUnit();
+                                }
                             }
                             else
                             {
@@ -93,23 +113,38 @@ public class UnitSelectionController : MonoBehaviour
                     return;
                 }
 
-                HexCellRef cellRef = hit.collider.GetComponentInParent<HexCellRef>();
                 if (cellRef != null && selectedUnit != null)
                 {
-
                     if (selectedAbility != null)
                     {
-                        Debug.Log("Сначала примени способность или отмени её.");
+                        if (selectedAbility.targetsGround)
+                        {
+                            Vector2Int clickedCoords = cellRef.coordinates;
+                            int distance = Mathf.Max(
+                                Mathf.Abs(selectedUnit.gridPosition.x - clickedCoords.x),
+                                Mathf.Abs(selectedUnit.gridPosition.y - clickedCoords.y),
+                                Mathf.Abs((selectedUnit.gridPosition.x + selectedUnit.gridPosition.y) - (clickedCoords.x + clickedCoords.y))
+                            );
+                            if (distance <= selectedAbility.range)
+                            {
+                                ExecuteAreaAbility(selectedAbility, clickedCoords);
+                            }
+                            else
+                            {
+                                Debug.Log("Клетка вне дальности способности!");
+                            }
+                        }
+                        else
+                        {
+                            Debug.Log("Сначала примените способность по цели или отмените её (ПКМ).");
+                        }
                         return;
                     }
-
-                    Vector2Int clickedCoords = cellRef.coordinates;
-
-                    if (reachableCostMap.ContainsKey(clickedCoords))
+                    Vector2Int clickedCoordsMove = cellRef.coordinates;
+                    if (reachableCostMap.ContainsKey(clickedCoordsMove))
                     {
-                        List<Vector2Int> path = selectedUnit.BuildPathToTarget(clickedCoords, reachablePathMap);
+                        List<Vector2Int> path = selectedUnit.BuildPathToTarget(clickedCoordsMove, reachablePathMap);
                         selectedUnit.MoveTo(path);
-
                         ClearHighlights();
                         DeselectCurrentUnit();
                     }
@@ -121,6 +156,129 @@ public class UnitSelectionController : MonoBehaviour
         {
             DeselectCurrentUnit();
         }
+    }
+
+    private void HandleDeploymentClick(Unit clickedUnit, HexCellRef cellRef)
+    {
+        if (clickedUnit != null && clickedUnit.team == UnitTeam.Player)
+        {
+            if (selectedUnit != null && selectedUnit != clickedUnit)
+            {
+                SwapDeploymentUnits(selectedUnit, clickedUnit);
+                ClearHighlights();
+                DeselectCurrentUnit();
+                return;
+            }
+            SelectUnitForDeployment(clickedUnit);
+            return;
+        }
+        if (cellRef != null && selectedUnit != null)
+        {
+            if (selectedAbility != null)
+            {
+                if (selectedAbility.targetsGround)
+                {
+                    Vector2Int clickedCoords = cellRef.coordinates;
+                    int distance = Mathf.Max(
+                        Mathf.Abs(selectedUnit.gridPosition.x - clickedCoords.x),
+                        Mathf.Abs(selectedUnit.gridPosition.y - clickedCoords.y),
+                        Mathf.Abs((selectedUnit.gridPosition.x + selectedUnit.gridPosition.y) - (clickedCoords.x + clickedCoords.y))
+                    );
+
+                    if (distance <= selectedAbility.range)
+                    {
+                        ExecuteAreaAbility(selectedAbility, clickedCoords);
+                    }
+                    else
+                    {
+                        Debug.Log("Клетка вне дальности способности!");
+                    }
+                }
+                else
+                {
+                    {
+                        Debug.Log("Сначала примените способность по цели или отмените её (ПКМ).");
+                    }
+                }
+                return;
+            }
+
+            Vector2Int targetCoords = cellRef.coordinates;
+            int col = targetCoords.x + (targetCoords.y >> 1);
+
+            if (col <= mapGenerator.playerSpawnWidth)
+            {
+                MapGenerator.CellData cell = mapGenerator.GetCell(targetCoords);
+                if (cell.isWalkable && !cell.hasStructure)
+                {
+                    Unit occupyingUnit = TurnManager.Instance.GetUnitAtCell(targetCoords);
+                    if (occupyingUnit != null && occupyingUnit.team == UnitTeam.Player)
+                    {
+                        SwapDeploymentUnits(selectedUnit, occupyingUnit);
+                    }
+                    else if (occupyingUnit == null)
+                    {
+                        selectedUnit.SetGridPosition(targetCoords);
+                    }
+                    ClearHighlights();
+                    DeselectCurrentUnit();
+                }
+            }
+        }
+    }
+
+    private void ExecuteAreaAbility(AbilityData ability, Vector2Int centerCoords)
+    {
+        if (selectedUnit.runtimeStats.currentAp < ability.apCost)
+        {
+            Debug.Log("Недостаточно AP!");
+            return;
+        }
+        selectedUnit.runtimeStats.currentAp -= ability.apCost;
+        ability.ExecuteOnCell(selectedUnit, centerCoords, mapGenerator);
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateStatsDisplay();
+        }
+        ClearHighlights();
+        DeselectCurrentUnit();
+    }
+
+    private void SelectUnitForDeployment(Unit unit)
+    {
+        selectedUnit = unit;
+        ClearHighlights();
+        List<Vector2Int> deploymentCells = new List<Vector2Int>();
+
+        int maxCol = mapGenerator.playerSpawnWidth;
+        foreach (var kvp in mapGenerator.AllGridCells)
+        {
+            Vector2Int coords = kvp.Key;
+            var cell = kvp.Value;
+
+            int col = coords.x + (coords.y >> 1);
+
+            if (col < maxCol && cell.isWalkable && !cell.hasStructure)
+            {
+                deploymentCells.Add(coords);
+            }
+        }
+
+        ShowHighlights(deploymentCells);
+
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.ShowUnitHUD(unit);
+        }
+    }
+
+    private void SwapDeploymentUnits(Unit a, Unit b)
+    {
+        Vector2Int posA = a.gridPosition;
+        Vector2Int posB = b.gridPosition;
+        a.SetGridPosition(posB);
+        b.SetGridPosition(posA);
+        Debug.Log($"[Расстановка] {a.blueprint.unitName} и {b.blueprint.unitName} поменялись местами.");
     }
 
     public void SelectAbility(AbilityData ability)

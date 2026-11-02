@@ -2,9 +2,11 @@ using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
 using UnityEngine.UI;
+using TMPro;
 
 public enum GameTurnState
 {
+    Deployment,
     PlayerTurn,
     EnemyTurn,
     Processing
@@ -15,7 +17,7 @@ public class TurnManager : MonoBehaviour
     public static TurnManager Instance { get; private set; }
 
     [Header("Состояние хода")]
-    public GameTurnState currentState = GameTurnState.PlayerTurn;
+    public GameTurnState currentState = GameTurnState.Deployment;
     public int currentTurnNumber = 1;
     public bool isBattleOver = false;
 
@@ -25,6 +27,7 @@ public class TurnManager : MonoBehaviour
 
     [Header("UI элементы")]
     public Button endTurnButton;
+    private TextMeshProUGUI endTurnButtonText;
 
     private void Awake()
     {
@@ -47,8 +50,7 @@ public class TurnManager : MonoBehaviour
         }
         if (endTurnButton != null)
         {
-            endTurnButton.onClick.RemoveAllListeners();
-            endTurnButton.onClick.AddListener(EndPlayerTurn);
+            endTurnButtonText = endTurnButton.GetComponentInChildren<TextMeshProUGUI>();
         }
     }
 
@@ -56,6 +58,46 @@ public class TurnManager : MonoBehaviour
     {
         yield return new WaitForEndOfFrame();
         FindAllUnitsOnScene();
+        StartDeploymentPhase();
+    }
+
+    public void StartDeploymentPhase()
+    {
+        currentState = GameTurnState.Deployment;
+        if (endTurnButton != null)
+        {
+            endTurnButton.interactable = true;
+            endTurnButton.onClick.RemoveAllListeners();
+            endTurnButton.onClick.AddListener(FinishDeployment);
+        }
+        if (endTurnButtonText != null)
+        {
+            endTurnButtonText.text = "Закончить Расстановку";
+        }
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateTurnDisplay(GameTurnState.Deployment, 0);
+        }
+        Debug.Log("=== ФАЗА РАССТАНОВКИ: Разместите бойцов в первых 3-4 рядах ===");
+    }
+
+    public void FinishDeployment()
+    {
+        if (currentState != GameTurnState.Deployment) return;
+        if (UnitSelectionController.Instance != null)
+        {
+            UnitSelectionController.Instance.DeselectCurrentUnit();
+        }
+        if (endTurnButton != null)
+        {
+            endTurnButton.onClick.RemoveAllListeners();
+            endTurnButton.onClick.AddListener(EndPlayerTurn);
+        }
+        if (endTurnButtonText != null)
+        {
+            endTurnButtonText.text = "Закончить Ход";
+        }
+        currentTurnNumber = 1;
         StartPlayerTurn();
     }
 

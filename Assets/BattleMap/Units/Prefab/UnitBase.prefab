@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8cb0e6fce3e67f24783023d62dd56f0e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit
-  blueprint: {fileID: 11400000, guid: 702fbd71ee1228547b06b5013fcc1aee, type: 2}
+  blueprint: {fileID: 11400000, guid: a2e8261d189a1a8429faf43f9c24b0d8, type: 2}
   visualDatabase: {fileID: 11400000, guid: cd1c03e6fa51ac44ca023956c5eeb978, type: 2}
   team: 0
   gridPosition: {x: 0, y: 0}

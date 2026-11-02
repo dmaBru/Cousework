@@ -9,10 +9,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae3f3eb1fca9d3b4cb3510afa9ddd750, type: 3}
-  m_Name: Ability_ShieldWall
-  m_EditorClassIdentifier: Assembly-CSharp::ShieldWallAbilitiy
-  abilityName: ShieldWall
+  m_Script: {fileID: 11500000, guid: 28f86c76ad50db24f9b439faa005e722, type: 3}
+  m_Name: Ability_Pray
+  m_EditorClassIdentifier: Assembly-CSharp::PrayAbility
+  abilityName: "\u041F\u043E\u043C\u043E\u043B\u0438\u0442\u044C\u0441\u044F"
   apCost: 4
-  range: 1
-  valueMultiplier: 1
+  range: 0
+  valueMultiplier: 0.15

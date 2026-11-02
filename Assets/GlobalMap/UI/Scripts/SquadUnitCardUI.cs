@@ -11,6 +11,7 @@ public class SquadUnitCardUI : MonoBehaviour
     public TextMeshProUGUI tierText;
     public TextMeshProUGUI statusText;
     public Image statusBadge;
+    public Image unitIcon;
     public Button cardButton;
 
     private void Awake()
@@ -26,6 +27,11 @@ public class SquadUnitCardUI : MonoBehaviour
         if (squadUnit == null || squadUnit.blueprint == null) return;
         UnitBlueprint blueprint = squadUnit.blueprint;
         bool isSelected = squadUnit.isSelectedForBattle;
+
+        if (unitIcon != null && blueprint.icon != null)
+        {
+            unitIcon.sprite = blueprint.icon;
+        }
 
         if (unitNameText != null)
         {
@@ -74,7 +80,7 @@ public class SquadUnitCardUI : MonoBehaviour
             if (cardOutline != null)
             {
                 cardOutline.enabled = true;
-                cardOutline.effectColor = new Color(0.35f, 0.4f, 0.48f, 0.5f); // Сдержанная серая рамка
+                cardOutline.effectColor = new Color(0.35f, 0.4f, 0.48f, 0.5f); //Серая рамка
                 cardOutline.effectDistance = new Vector2(1.5f, -1.5f);
             }
             if (cardBackground != null) cardBackground.color = new Color(0.11f, 0.12f, 0.15f, 0.85f);

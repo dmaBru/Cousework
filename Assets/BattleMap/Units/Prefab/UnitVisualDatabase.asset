@@ -17,3 +17,23 @@ MonoBehaviour:
     tier: 0
     unitClass: 0
     visualPrefab: {fileID: 1015319488362931730, guid: 644d2ce5bc059a14c8a672408a5ced57, type: 3}
+  - race: 2
+    tier: 0
+    unitClass: 0
+    visualPrefab: {fileID: 1015319488362931730, guid: 644d2ce5bc059a14c8a672408a5ced57, type: 3}
+  - race: 2
+    tier: 0
+    unitClass: 1
+    visualPrefab: {fileID: 1432351573385237864, guid: 3f51df221d849794d9dca2f3e20c7f7f, type: 3}
+  - race: 0
+    tier: 0
+    unitClass: 1
+    visualPrefab: {fileID: 1432351573385237864, guid: 3f51df221d849794d9dca2f3e20c7f7f, type: 3}
+  - race: 2
+    tier: 0
+    unitClass: 2
+    visualPrefab: {fileID: 8434761740815509191, guid: 2b673899e9a7dc449b9e1eddcfb3fdfa, type: 3}
+  - race: 0
+    tier: 0
+    unitClass: 2
+    visualPrefab: {fileID: 8434761740815509191, guid: 2b673899e9a7dc449b9e1eddcfb3fdfa, type: 3}

@@ -70,6 +70,17 @@ public class UnitHUDManager : MonoBehaviour
 
     public void UpdateTurnDisplay(GameTurnState state, int roundNumber)
     {
+        if (state == GameTurnState.Deployment)
+        {
+            if (roundNumberText != null) roundNumberText.text = "ПОДГОТОВКА";
+            if (turnPhaseText != null)
+            {
+                turnPhaseText.text = "ФАЗА РАССТАНОВКИ";
+                turnPhaseText.color = new Color(0.3f, 0.75f, 1f);
+            }
+            return;
+        }
+
         if (roundNumberText != null)
         {
             roundNumberText.text = $"РАУНД {roundNumber}";
@@ -195,19 +206,27 @@ public class UnitHUDManager : MonoBehaviour
 
     private void OnVictoryContinueClicked()
     {
+        RunManager.CompleteCurrentNode();
         if (Application.CanStreamedLevelBeLoaded("GlobalMapScene"))
         {
             SceneManager.LoadScene("GlobalMapScene");
         }
         else
         {
-            Debug.Log("GlobalMapScene не в Build Settings. Перезагружаем текущую сцену.");
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            Debug.LogWarning("GlobalMapScene не найдена в Build Settings!");
         }
     }
 
     private void OnDefeatRestartClicked()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        RunManager.ResetRun();
+        if (Application.CanStreamedLevelBeLoaded("MainMenu"))
+        {
+            SceneManager.LoadScene("MainMenu");
+        }
+        else
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
     }
 }

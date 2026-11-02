@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af3699569c7e9b047b112aeb54538b5f, type: 3}
+  m_Name: Undead_Archer
+  m_EditorClassIdentifier: Assembly-CSharp::UnitBlueprint
+  unitName: "\u041C\u0435\u0440\u0442\u0432\u0435\u0446-\u043B\u0443\u0447\u043D\u0438\u043A"
+  raceData: {fileID: 11400000, guid: 135356a45628257488475e30a5ef5317, type: 2}
+  classData: {fileID: 11400000, guid: 95f1101cf17f17e4092eaa28682f834f, type: 2}
+  tierData: {fileID: 11400000, guid: dad06192486720b4d9fe21ae24f5019e, type: 2}
+  icon: {fileID: 21300000, guid: f9b4820f58164ed68a7a7a392d53c747, type: 3}

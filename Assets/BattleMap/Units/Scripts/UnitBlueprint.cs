@@ -8,6 +8,9 @@ public class UnitBlueprint : ScriptableObject
     public ClassData classData;
     public TierData tierData;
 
+    [Header("Иконка для карточки")]
+    public Sprite icon;
+
     public RuntimeUnitStatus CreateRuntimeStatus()
     {
         if (classData == null || tierData == null) return null;

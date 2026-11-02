@@ -10,9 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: af3699569c7e9b047b112aeb54538b5f, type: 3}
-  m_Name: Spearman first-tier
+  m_Name: Undead_Swordsman
   m_EditorClassIdentifier: Assembly-CSharp::UnitBlueprint
-  unitName: Human Spearman
-  raceData: {fileID: 11400000, guid: 9d48c2a279df5d144af2b7d3bf61a1a2, type: 2}
-  classData: {fileID: 11400000, guid: 27e01982624b3b848bfe8fe97f5fb9c3, type: 2}
+  unitName: "\u041C\u0435\u0440\u0442\u0432\u0435\u0446-\u043C\u0435\u0447\u043D\u0438\u043A"
+  raceData: {fileID: 11400000, guid: 135356a45628257488475e30a5ef5317, type: 2}
+  classData: {fileID: 11400000, guid: 14825bf2c9078454982d7c1afa0ed6d1, type: 2}
   tierData: {fileID: 11400000, guid: dad06192486720b4d9fe21ae24f5019e, type: 2}
+  icon: {fileID: 21300000, guid: 7638c2c43d0e49838bf04b9d6b6f10c8, type: 3}

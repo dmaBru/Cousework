@@ -1591,9 +1591,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SquadManager
   defaultStartingUnits:
-  - {fileID: 11400000, guid: 702fbd71ee1228547b06b5013fcc1aee, type: 2}
-  - {fileID: 11400000, guid: 702fbd71ee1228547b06b5013fcc1aee, type: 2}
-  - {fileID: 11400000, guid: 702fbd71ee1228547b06b5013fcc1aee, type: 2}
+  - {fileID: 11400000, guid: a2e8261d189a1a8429faf43f9c24b0d8, type: 2}
+  - {fileID: 11400000, guid: 573550636a454bd488357ad33ea3e383, type: 2}
+  - {fileID: 11400000, guid: 141571ecd61538b4db34983869c61d08, type: 2}
   squadCountText: {fileID: 1302458508}
   unitsContainer: {fileID: 1910077797}
   unitCardPrefab: {fileID: 2039305345}
@@ -2000,6 +2000,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 764283253}
     m_Modifications:
+    - target: {fileID: 3946365264937730921, guid: 19c226fff1f49fb45b6d2031944525b4, type: 3}
+      propertyPath: unitIcon
+      value: 
+      objectReference: {fileID: 939076276718554134}
     - target: {fileID: 5195696499814859138, guid: 19c226fff1f49fb45b6d2031944525b4, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -2089,6 +2093,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 19c226fff1f49fb45b6d2031944525b4, type: 3}
+--- !u!114 &939076276718554134 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1896489034522583453, guid: 19c226fff1f49fb45b6d2031944525b4, type: 3}
+  m_PrefabInstance: {fileID: 939076276718554133}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

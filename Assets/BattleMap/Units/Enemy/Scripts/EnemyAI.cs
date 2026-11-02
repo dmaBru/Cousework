@@ -38,52 +38,66 @@ public class EnemyAI : MonoBehaviour
             distance = GetHexDistance(enemyUnit.gridPosition, targetPlayer.gridPosition);
         }
 
-        if (distance <= 1)
+        if (enemyUnit.blueprint != null && enemyUnit.blueprint.classData != null)
         {
-            AbilityData lungeAbility = FindAbilityByName(enemyUnit, "Lunge");
-            AbilityData shieldWallAbility = FindAbilityByName(enemyUnit, "ShieldWall");
+            var abilities = enemyUnit.blueprint.classData.classAbilities;
+            AbilityData chosenAbility = null;
 
-            List<AbilityData> validAbilities = new List<AbilityData>();
-
-            if (lungeAbility != null && enemyUnit.runtimeStats.currentAp >= lungeAbility.apCost)
+            foreach (var ab in abilities)
             {
-                validAbilities.Add(lungeAbility);
-                validAbilities.Add(lungeAbility);
+                if (ab != null && ab.range == 0 && enemyUnit.runtimeStats.currentAp >= ab.apCost)
+                {
+                    if (enemyUnit.runtimeStats.currentHp < enemyUnit.runtimeStats.MaxHP.Value * 0.75f)
+                    {
+                        chosenAbility = ab;
+                        break;
+                    }
+                }
             }
 
-            if (shieldWallAbility != null && enemyUnit.runtimeStats.currentAp >= shieldWallAbility.apCost)
+            if (chosenAbility == null)
             {
-                validAbilities.Add(shieldWallAbility);
+                List<AbilityData> attackAbilities = new List<AbilityData>();
+                foreach (var ab in abilities)
+                {
+                    if (ab != null && ab.range >= distance && enemyUnit.runtimeStats.currentAp >= ab.apCost)
+                    {
+                        attackAbilities.Add(ab);
+                    }
+                }
+                if (attackAbilities.Count > 0)
+                {
+                    chosenAbility = attackAbilities[Random.Range(0, attackAbilities.Count)];
+                }
             }
 
-            if (validAbilities.Count > 0)
+            if (chosenAbility != null)
             {
-                AbilityData chosenAbility = validAbilities[Random.Range(0, validAbilities.Count)];
-
-                if (chosenAbility == lungeAbility)
+                Debug.Log($"ИИ {enemyUnit.blueprint.unitName} применяет способность: {chosenAbility.abilityName}!");
+                if (chosenAbility.range == 0)
                 {
-                    Debug.Log($"ИИ {enemyUnit.blueprint.unitName} использует Удар выпадом!");
-                    enemyUnit.UseAbilityOnTarget(targetPlayer, lungeAbility);
+                    enemyUnit.UseAbilityOnTarget(enemyUnit, chosenAbility);
                 }
-                else if (chosenAbility == shieldWallAbility)
+                else if (chosenAbility.targetsGround)
                 {
-                    Debug.Log($"ИИ {enemyUnit.blueprint.unitName} использует Стену щитов!");
-                    enemyUnit.UseAbilityOnTarget(enemyUnit, shieldWallAbility);
+                    chosenAbility.ExecuteOnCell(enemyUnit, targetPlayer.gridPosition, mapGenerator);
+                    enemyUnit.runtimeStats.currentAp -= chosenAbility.apCost;
                 }
-
+                else
+                {
+                    enemyUnit.UseAbilityOnTarget(targetPlayer, chosenAbility);
+                }
                 yield return new WaitForSeconds(0.6f);
             }
-            else
-            {
-                Debug.Log($"У ИИ {enemyUnit.blueprint.unitName} недостаточно AP для способностей.");
-            }
         }
+
 
         yield return new WaitForSeconds(0.3f);
         Debug.Log($"--- ИИ закончил ход ---");
 
         onTurnComplete?.Invoke();
     }
+
 
     private Unit FindNearestPlayerUnit(Unit enemyUnit)
     {
