@@ -9,14 +9,61 @@ public class MapNodeUI : MonoBehaviour
     public Button button;
     public Image iconImage;
     public TextMeshProUGUI typeText;
+
+    [Header("Иконки типов узлов")]
+    public Sprite battleIcon;
+    public Sprite eventIcon;
+    public Sprite merchantIcon;
+    public Sprite bossIcon;
+
+    [System.NonSerialized]
     private MapNode nodeData;
+
+    private void Awake()
+    {
+        if (button == null)
+            button = GetComponent<Button>();
+        if (iconImage == null)
+            iconImage = GetComponent<Image>();
+    }
 
     public void Setup(MapNode node)
     {
         nodeData = node;
 
-        if (typeText != null)
+        if (button == null)
+            button = GetComponent<Button>();
+        if (iconImage == null)
+            iconImage = GetComponent<Image>();
+
+        // Назначаем соответствующую иконку
+        Sprite targetSprite = null;
+        switch (node.nodeType)
+        {
+            case NodeType.Battle:
+                targetSprite = battleIcon;
+                break;
+            case NodeType.Event:
+                targetSprite = eventIcon;
+                break;
+            case NodeType.Merchant:
+                targetSprite = merchantIcon;
+                break;
+            case NodeType.Boss:
+                targetSprite = bossIcon;
+                break;
+        }
+
+        if (iconImage != null && targetSprite != null)
+        {
+            iconImage.sprite = targetSprite;
+            if (typeText != null)
+                typeText.text = ""; // скрываем текст буквы, если установлена иконка
+        }
+        else if (typeText != null)
+        {
             typeText.text = node.nodeType.ToString().Substring(0, 1);
+        }
 
         button.interactable = node.isAvailable && !node.isVisited;
 

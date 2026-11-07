@@ -1,0 +1,49 @@
+newmtl Mat_Stone
+Kd 0.320 0.300 0.290
+Ka 0.1 0.1 0.1
+Ks 0.1 0.1 0.1
+Ns 10.0
+illum 2
+
+newmtl Mat_Bone
+Kd 0.780 0.740 0.680
+Ka 0.1 0.1 0.1
+Ks 0.1 0.1 0.1
+Ns 10.0
+illum 2
+
+newmtl Mat_Cloth_Red
+Kd 0.580 0.220 0.240
+Ka 0.1 0.1 0.1
+Ks 0.1 0.1 0.1
+Ns 10.0
+illum 2
+
+newmtl Mat_Cloth_Blue
+Kd 0.310 0.370 0.440
+Ka 0.1 0.1 0.1
+Ks 0.1 0.1 0.1
+Ns 10.0
+illum 2
+
+newmtl Mat_Iron
+Kd 0.420 0.440 0.480
+Ka 0.1 0.1 0.1
+Ks 0.1 0.1 0.1
+Ns 10.0
+illum 2
+
+newmtl Mat_Leather
+Kd 0.380 0.260 0.200
+Ka 0.1 0.1 0.1
+Ks 0.1 0.1 0.1
+Ns 10.0
+illum 2
+
+newmtl Mat_Gold
+Kd 0.840 0.720 0.320
+Ka 0.1 0.1 0.1
+Ks 0.1 0.1 0.1
+Ns 10.0
+illum 2
+

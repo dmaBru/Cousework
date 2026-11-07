@@ -24,7 +24,7 @@ MonoBehaviour:
   - race: 2
     tier: 0
     unitClass: 1
-    visualPrefab: {fileID: 1432351573385237864, guid: 3f51df221d849794d9dca2f3e20c7f7f, type: 3}
+    visualPrefab: {fileID: 2464028768686977172, guid: e19f7772559031b46863c63d2c839c3c, type: 3}
   - race: 0
     tier: 0
     unitClass: 1

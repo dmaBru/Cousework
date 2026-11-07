@@ -61,6 +61,7 @@ public class POITemplate : MonoBehaviour
         }
     }
 
+#if UNITY_EDITOR
     [ContextMenu("Запечь паттерн")]
     private void BakeFromChildObject()
     {
@@ -80,10 +81,8 @@ public class POITemplate : MonoBehaviour
         {
             Transform child = transform.GetChild(i);
 
-#if UNITY_EDITOR
             GameObject prefabSource = PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject);
             GameObject prefabToAssign = prefabSource != null ? prefabSource : child.gameObject;
-#endif
 
             Vector2Int pivotOffset = LocalWorldToOffset(child.localPosition);
             int blockedCount = 0;
@@ -116,6 +115,7 @@ public class POITemplate : MonoBehaviour
             Debug.Log($"Объект '{child.name}' заблокировал гексов: {blockedCount}");
         }
     }
+#endif
 
     private bool IsHexOverlappingBounds(Vector3 hexWorldCenter, Transform child)
     {
