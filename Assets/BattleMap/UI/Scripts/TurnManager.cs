@@ -161,6 +161,8 @@ public class TurnManager : MonoBehaviour
     private void TriggerVictory()
     {
         isBattleOver = true;
+        RunManager.Points += 25;
+
         Debug.Log("=== ПОБЕДА В БОЮ! ===");
 
         if (endTurnButton != null) endTurnButton.interactable = false;

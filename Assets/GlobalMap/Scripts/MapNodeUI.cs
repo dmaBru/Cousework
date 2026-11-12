@@ -16,6 +16,14 @@ public class MapNodeUI : MonoBehaviour
     public Sprite merchantIcon;
     public Sprite bossIcon;
 
+    #region
+    [Header("Тестирование")]
+    [Tooltip("Если включено, нажатие на узел битвы сразу засчитывает победу без загрузки сцены боя")]
+    public bool skipBattleNodes = true;
+    public MapNode NodeData => nodeData;
+
+    #endregion
+
     [System.NonSerialized]
     private MapNode nodeData;
 
@@ -36,7 +44,6 @@ public class MapNodeUI : MonoBehaviour
         if (iconImage == null)
             iconImage = GetComponent<Image>();
 
-        // Назначаем соответствующую иконку
         Sprite targetSprite = null;
         switch (node.nodeType)
         {
@@ -58,23 +65,37 @@ public class MapNodeUI : MonoBehaviour
         {
             iconImage.sprite = targetSprite;
             if (typeText != null)
-                typeText.text = ""; // скрываем текст буквы, если установлена иконка
+                typeText.text = "";
         }
         else if (typeText != null)
         {
             typeText.text = node.nodeType.ToString().Substring(0, 1);
         }
 
+        bool isCurrent = (RunManager.CurrentNode == node && !node.isVisited);
         button.interactable = node.isAvailable && !node.isVisited;
 
         if (iconImage != null)
         {
-            if (node.isVisited)
-                iconImage.color = new Color(0.4f, 0.4f, 0.4f, 0.6f);
-            else if (node.isAvailable)
+            if (isCurrent)
+            {
+                iconImage.color = new Color(0.3f, 1f, 0.5f, 1f);
+                transform.localScale = Vector3.one * 1.25f;
+            } else if (node.isVisited)
+            {
+                iconImage.color = new Color(0.35f, 0.35f, 0.35f, 0.5f);
+                transform.localScale = Vector3.one;
+            }
+            else if(node.isAvailable)
+            {
                 iconImage.color = Color.white;
+                transform.localScale = Vector3.one;
+            }
             else
-                iconImage.color = new Color(0.6f, 0.6f, 0.6f, 0.4f);
+            {
+                iconImage.color = new Color(0.55f, 0.55f, 0.55f, 0.35f);
+                transform.localScale = Vector3.one;
+            }
         }
 
         button.onClick.RemoveAllListeners();
@@ -85,19 +106,61 @@ public class MapNodeUI : MonoBehaviour
     {
         if (nodeData == null || !nodeData.isAvailable || nodeData.isVisited) return;
 
+        RunManager.CurrentNode = nodeData;
+
+        if (RunManager.CurrentMapLayers != null)
+        {
+            foreach (var layer in RunManager.CurrentMapLayers)
+            {
+                if (layer.Contains(nodeData))
+                {
+                    foreach (var otherNode in layer)
+                    {
+                        if (otherNode != nodeData)
+                        {
+                            otherNode.isAvailable = false;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        // Обновляем визуал карты: узел сразу подсвечивается как текущая позиция игрока
+        if (GlobalMapView.Instance != null)
+        {
+            GlobalMapView.Instance.RefreshNodeVisuals();
+        }
         if (nodeData.nodeType == NodeType.Battle || nodeData.nodeType == NodeType.Boss)
         {
+            // ВРЕМЕННЫЙ ПРОПУСК ДЛЯ ТЕСТОВ
+            if (skipBattleNodes)
+            {
+                Debug.Log($"[MapNodeUI] Битва {nodeData.nodeType} пропущена (Debug). Узел засчитан!");
+                RunManager.Points += 25;
+                RunManager.CompleteCurrentNode();
+                if (GlobalMapView.Instance != null)
+                {
+                    GlobalMapView.Instance.RefreshNodeVisuals();
+                }
+                return;
+            }
             if (SquadManager.SelectedCount == 0)
             {
                 Debug.LogWarning("[MapNodeUI] Нельзя начать бой без юнитов! Выберите бойцов в нижней панели.");
                 return;
             }
-            RunManager.CurrentNode = nodeData;
             SceneManager.LoadScene("BattleScene");
         }
-        else
+        else if (nodeData.nodeType == NodeType.Event)
         {
-            Debug.Log($"[MapNodeUI] Узел типа {nodeData.nodeType} пока не реализован.");
+            if (EventManager.Instance != null)
+            {
+                EventManager.Instance.TriggerRandomEvent(nodeData);
+            }
+        }
+        else if (nodeData.nodeType == NodeType.Merchant)
+        {
+            MerchantShopUI.Instance.OpenShop(nodeData);
         }
     }
 }

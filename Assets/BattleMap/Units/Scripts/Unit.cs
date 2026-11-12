@@ -70,25 +70,33 @@ public class Unit : MonoBehaviour
         runtimeStats.Evasion.RemoveModifierFromSource("ShieldWall");
     }
 
-    #region Получение урона, исцеление и здоровье
+    #region Получение урона, обработка промаха, исцеление и здоровье
 
     public void Heal(int amount)
     {
         if (isDead) return;
         int maxHp = Mathf.RoundToInt(runtimeStats.MaxHP.Value);
         runtimeStats.currentHp = Mathf.Min(maxHp, runtimeStats.currentHp + amount);
-        Debug.Log($"{blueprint.unitName} восстановил {amount} HP! Текущее HP: {runtimeStats.currentHp}/{maxHp}");
+        DamagePopup.CreateText(transform.position, $"+{amount} HP", new Color(0.25f, 0.95f, 0.35f, 1f));
         if (UnitHUDManager.Instance != null)
         {
             UnitHUDManager.Instance.UpdateStatsDisplay();
         }
     }
 
+    public void ShowMiss()
+    {
+        DamagePopup.CreateText(transform.position, "ПРОМАХ!", new Color(0.85f, 0.9f, 1f, 1f));
+    }
+
     public void TakeDamage(float rawDamage, bool pierceArmor = true)
     {
         if (isDead) return;
-        int currentArmor = runtimeStats.currentArmor;
-        if (currentArmor > 0)
+
+        int prevHp = runtimeStats.currentHp;
+        int prevArmor = runtimeStats.currentArmor;
+
+        if (prevArmor > 0)
         {
             if (pierceArmor)
             {
@@ -96,7 +104,7 @@ public class Unit : MonoBehaviour
                 runtimeStats.currentHp = Mathf.Max(0, runtimeStats.currentHp - Mathf.RoundToInt(hpDamage));
             }
 
-            runtimeStats.currentArmor = Mathf.Max(0, currentArmor - Mathf.RoundToInt(rawDamage));
+            runtimeStats.currentArmor = Mathf.Max(0, prevArmor - Mathf.RoundToInt(rawDamage));
             Debug.Log($"{blueprint.unitName} получил урон по броне. Остаток брони: {runtimeStats.currentArmor}, HP: {runtimeStats.currentHp}");
         }
         else
@@ -104,10 +112,61 @@ public class Unit : MonoBehaviour
             runtimeStats.currentHp = Mathf.Max(0, runtimeStats.currentHp - Mathf.RoundToInt(rawDamage));
             Debug.Log($"{blueprint.unitName} получил чистый урон {rawDamage:F1}. Остаток HP: {runtimeStats.currentHp}");
         }
+
+        int actualArmorDamage = prevArmor - runtimeStats.currentArmor;
+        int actualHpDamage = prevHp - runtimeStats.currentHp;
+
+        if (actualArmorDamage > 0 && actualHpDamage > 0)
+        {
+            DamagePopup.Create(transform.position, actualArmorDamage, isArmorDamage: true, xOffset: -0.3f);
+            DamagePopup.Create(transform.position, actualHpDamage, isArmorDamage: false, xOffset: 0.3f);
+        }
+        else if (actualArmorDamage > 0)
+        {
+            DamagePopup.Create(transform.position, actualArmorDamage, isArmorDamage: true);
+        }
+        else if (actualHpDamage > 0)
+        {
+            DamagePopup.Create(transform.position, actualHpDamage, isArmorDamage: false);
+        }
+
+        StartCoroutine(PlayHitFeedbackCoroutine());
+
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateStatsDisplay();
+        }
+
         if (runtimeStats.currentHp <= 0)
         {
             Die();
         }
+    }
+
+    #endregion
+
+    #region Эффект получения урона
+
+    private Coroutine hitFeedbackCoroutine;
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private IEnumerator PlayHitFeedbackCoroutine()
+    {
+        if (currentVisualInstance == null) yield break;
+        Renderer[] renderers = currentVisualInstance.GetComponentsInChildren<Renderer>();
+        if (renderers == null || renderers.Length == 0) yield break;
+        MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+        Color flashColor = new Color(1f, 0.22f, 0.22f, 1f);
+        mpb.SetColor(BaseColorId, flashColor);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] != null) renderers[i].SetPropertyBlock(mpb);
+        }
+        yield return new WaitForSeconds(0.15f);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] != null) renderers[i].SetPropertyBlock(null);
+        }
+        hitFeedbackCoroutine = null;
     }
 
     #endregion

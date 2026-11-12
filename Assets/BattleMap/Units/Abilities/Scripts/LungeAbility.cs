@@ -12,6 +12,7 @@ public class LungeAbility : AbilityData
 
         if (roll > hitChance)
         {
+            target.ShowMiss();
             Debug.Log($"Промах! (Выпало: {roll}, Шанс: {hitChance}%)");
             return;
         }

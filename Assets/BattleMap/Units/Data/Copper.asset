@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Copper
   m_EditorClassIdentifier: Assembly-CSharp::TierData
   tierType: 0
-  tierName: Copper
+  tierName: "\u041C\u0435\u0434\u043D\u044B\u0439"
   statMultiplier: 1
   armorBonus: 0

@@ -18,6 +18,7 @@ public class WideSlashAbility : AbilityData
         int roll = Random.Range(0, 100);
         if (roll > hitChance)
         {
+            target.ShowMiss();
             Debug.Log($"Промах при ударе с размаха! (Шанс: {hitChance}%, Выпало: {roll})");
             return;
         }

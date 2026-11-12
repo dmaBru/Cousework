@@ -15,8 +15,8 @@ MonoBehaviour:
   classType: 0
   className: "\u041A\u043E\u043F\u0435\u0439\u0449\u0438\u043A"
   baseHp: 12
-  baseArmor: 3
-  baseAP: 5
+  baseArmor: 5
+  baseAP: 11
   baseInitiative: 6
   baseMinDamage: 2
   baseMaxDamage: 6

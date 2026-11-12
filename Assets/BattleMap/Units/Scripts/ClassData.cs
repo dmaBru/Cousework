@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum UnitClass { Spearman, Swordsman, Archer };
+public enum UnitClass { Spearman, Swordsman, Archer, Necromancer };
 
 [CreateAssetMenu(fileName = "Class_", menuName = "Tactical/Data/Class Data")]
 public class ClassData : ScriptableObject

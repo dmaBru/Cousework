@@ -37,6 +37,8 @@ public class UnitSelectionController : MonoBehaviour
 
     private void Update()
     {
+        HandleHover();
+
         if (Input.GetMouseButtonDown(0))
         {
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
@@ -76,10 +78,22 @@ public class UnitSelectionController : MonoBehaviour
 
                             if (distance <= selectedAbility.range)
                             {
+                                if (selectedAbility.range <= 1 && mapGenerator != null)
+                                {
+                                    int h1 = mapGenerator.GetCell(selectedUnit.gridPosition).heightLevel;
+                                    int h2 = mapGenerator.GetCell(clickedUnit.gridPosition).heightLevel;
+                                    if (Mathf.Abs(h1 - h2) > 1)
+                                    {
+                                        Debug.Log("Нельзя атаковать в ближнем бою при разнице высот больше 1!");
+                                        return;
+                                    }
+                                }
+
                                 if (selectedAbility.targetsGround)
                                 {
                                     ExecuteAreaAbility(selectedAbility, clickedUnit.gridPosition);
                                 }
+
                                 else
                                 {
                                     selectedUnit.UseAbilityOnTarget(clickedUnit, selectedAbility);
@@ -108,7 +122,10 @@ public class UnitSelectionController : MonoBehaviour
                     }
                     else
                     {
-                        Debug.Log("Это вражеский юнит! Им нельзя управлять.");
+                        if (UnitHUDManager.Instance != null)
+                        {
+                            UnitHUDManager.Instance.ShowUnitHUD(clickedUnit);
+                        }
                     }
                     return;
                 }
@@ -156,6 +173,27 @@ public class UnitSelectionController : MonoBehaviour
         {
             DeselectCurrentUnit();
         }
+    }
+
+    private void HandleHover()
+    {
+        if (mainCamera == null) return;
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        {
+            UnitHoverBar.Instance.Hide();
+            return;
+        }
+        Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
+        if (Physics.Raycast(ray, out RaycastHit hit, Mathf.Infinity, ~0, QueryTriggerInteraction.Ignore))
+        {
+            Unit hovered = hit.collider.GetComponentInParent<Unit>();
+            if (hovered != null && !hovered.isDead && hovered.team == UnitTeam.Enemy)
+            {
+                UnitHoverBar.Instance.Show(hovered, selectedUnit, selectedAbility, mapGenerator);
+                return;
+            }
+        }
+        UnitHoverBar.Instance.Hide();
     }
 
     private void HandleDeploymentClick(Unit clickedUnit, HexCellRef cellRef)
@@ -304,11 +342,33 @@ public class UnitSelectionController : MonoBehaviour
 
         ShowAbilityRangeHighlights(selectedUnit.gridPosition, ability.range);
 
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.ShowAbilityAPPreview(ability);
+        }
+
         Debug.Log($"Выбрана способность: {ability.abilityName} | Радиус: {ability.range}");
+    }
+
+    public void CancelAbilitySelection()
+    {
+        selectedAbility = null;
+        ClearHighlights();
+        if (selectedUnit != null)
+        {
+            reachablePathMap = selectedUnit.GetReachableCellsWithPath(out reachableCostMap);
+            ShowHighlights(reachableCostMap.Keys);
+            if (UnitHUDManager.Instance != null)
+            {
+                UnitHUDManager.Instance.UpdateStatsDisplay();
+            }
+        }
     }
 
     private void ShowAbilityRangeHighlights(Vector2Int centerCoords, int range)
     {
+        int hCenter = (mapGenerator != null) ? mapGenerator.GetCell(centerCoords).heightLevel : 0;
+
         foreach (var cellKvp in mapGenerator.AllGridCells)
         {
             Vector2Int coords = cellKvp.Key;
@@ -322,6 +382,11 @@ public class UnitSelectionController : MonoBehaviour
 
             if (distance <= range && distance > 0)
             {
+                if (range <= 1 && Mathf.Abs(hCenter - cellKvp.Value.heightLevel) > 1)
+                {
+                    continue;
+                }
+
                 var cell = cellKvp.Value;
                 GameObject prefabToUse = (attackHighlightPrefab != null) ? attackHighlightPrefab : moveHighlightPrefab;
 

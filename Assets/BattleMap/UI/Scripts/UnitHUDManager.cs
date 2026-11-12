@@ -118,6 +118,17 @@ public class UnitHUDManager : MonoBehaviour
         ClearAbilityButtons();
     }
 
+    public void ShowAbilityAPPreview(AbilityData ability)
+    {
+        if (currentSelectedUnit == null || currentSelectedUnit.runtimeStats == null || ability == null) return;
+        var stats = currentSelectedUnit.runtimeStats;
+        int remAp = Mathf.Max(0, stats.currentAp - ability.apCost);
+        if (apText != null)
+        {
+            apText.text = $"AP: {stats.currentAp} <color=#FFA726>➔ {remAp} (-{ability.apCost} AP)</color> / {stats.ActionPoints.Value}";
+        }
+    }
+
     public void UpdateStatsDisplay()
     {
         if (currentSelectedUnit == null || currentSelectedUnit.runtimeStats == null) return;
@@ -145,9 +156,7 @@ public class UnitHUDManager : MonoBehaviour
     private void RebuildAbilityButtons(Unit unit)
     {
         ClearAbilityButtons();
-
         if (unit.blueprint.classData == null || unit.blueprint.classData.classAbilities == null) return;
-
         foreach (var ability in unit.blueprint.classData.classAbilities)
         {
             if (abilityButtonPrefab != null && abilityButtonsContainer != null)
@@ -156,15 +165,17 @@ public class UnitHUDManager : MonoBehaviour
                 TextMeshProUGUI btnText = btnObj.GetComponentInChildren<TextMeshProUGUI>();
                 if (btnText != null)
                 {
-                    btnText.text = $"{ability.abilityName} ({ability.apCost} AP)";
+                    bool canAfford = unit.runtimeStats.currentAp >= ability.apCost;
+                    string apColor = canAfford ? "#FFD54F" : "#EF5350";
+                    btnText.text = $"{ability.abilityName}  [ <color={apColor}>{ability.apCost} AP</color> ]";
                 }
-
                 Button btn = btnObj.GetComponent<Button>();
                 if (btn != null)
                 {
                     AbilityData capturedAbility = ability;
                     btn.interactable = unit.runtimeStats.currentAp >= ability.apCost;
-                    btn.onClick.AddListener(() => {
+                    btn.onClick.AddListener(() =>
+                    {
                         UnitSelectionController.Instance.SelectAbility(capturedAbility);
                     });
                     spawnedButtons.Add(new AbilityButtonEntry { button = btn, ability = capturedAbility });

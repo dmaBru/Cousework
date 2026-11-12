@@ -8,6 +8,9 @@ public class UnitSpawner : MonoBehaviour
     public UnitVisualDatabase visualDatabase;
     public GameObject baseUnitPrefab;
 
+    [Header("Некромант (всегда участвует в бою)")]
+    public UnitBlueprint necromancerBlueprint;
+
     [Header("Настройки спавна игрока")]
     public UnitTeam unitTeam = UnitTeam.Player;
     [Tooltip("Резервные юниты, если сцена запускается напрямую без глобальной карты")]
@@ -41,6 +44,12 @@ public class UnitSpawner : MonoBehaviour
             return;
         }
         List<UnitBlueprint> blueprintsToSpawn = new List<UnitBlueprint>();
+
+        if (necromancerBlueprint != null)
+        {
+            blueprintsToSpawn.Add(necromancerBlueprint);
+        }
+
         if (SquadManager.SelectedForBattle != null && SquadManager.SelectedForBattle.Count > 0)
         {
             blueprintsToSpawn.AddRange(SquadManager.SelectedForBattle);

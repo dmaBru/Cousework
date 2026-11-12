@@ -12,6 +12,8 @@ public class ShieldWallAbilitiy : AbilityData
         StatModifier shieldMod = new StatModifier(evasionBonus, "ShieldWall");
         user.runtimeStats.Evasion.AddModifier(shieldMod);
 
+        DamagePopup.CreateText(user.transform.position, $"+{Mathf.RoundToInt(evasionBonus)} УВОРОТ", new Color(0.35f, 0.75f, 1f, 1f));
+
         Debug.Log($"Уворот увеличен на {evasionBonus}.");
     }
 }

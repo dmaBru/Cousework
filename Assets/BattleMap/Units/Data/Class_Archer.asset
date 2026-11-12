@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ClassData
   classType: 2
   className: "\u041B\u0443\u0447\u043D\u0438\u043A"
-  baseHp: 40
-  baseArmor: 5
-  baseAP: 10
+  baseHp: 10
+  baseArmor: 3
+  baseAP: 12
   baseInitiative: 14
   baseMinDamage: 3
   baseMaxDamage: 7

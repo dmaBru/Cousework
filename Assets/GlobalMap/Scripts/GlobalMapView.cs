@@ -5,6 +5,8 @@ using System.Collections;
 
 public class GlobalMapView : MonoBehaviour
 {
+    public static GlobalMapView Instance { get; private set; }
+
     [Header("Компоненты")]
     public GlobalMapGenerator generator;
     public RectTransform contentTransform;
@@ -21,6 +23,28 @@ public class GlobalMapView : MonoBehaviour
     public Color lineColor = new Color(0.4f, 0.4f, 0.4f, 0.8f);
 
     private Dictionary<MapNode, Vector2> nodePositions = new Dictionary<MapNode, Vector2>();
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
+
+    #region Тестовая для скипа битв
+
+    public void RefreshNodeVisuals()
+    {
+        MapNodeUI[] allNodes = contentTransform.GetComponentsInChildren<MapNodeUI>();
+        foreach (var nodeUI in allNodes)
+        {
+            if (nodeUI != null && nodeUI.NodeData != null)
+            {
+                nodeUI.Setup(nodeUI.NodeData);
+            }
+        }
+    }
+
+    #endregion
 
     private void Start()
     {
