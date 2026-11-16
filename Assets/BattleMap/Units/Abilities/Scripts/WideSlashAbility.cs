@@ -13,13 +13,13 @@ public class WideSlashAbility : AbilityData
 
     public override void Execute(Unit user, Unit target)
     {
-        Debug.Log($"{user.blueprint.unitName} выполняет Удар с размаха по {target.blueprint.unitName}!");
+        Debug.Log($"{user.blueprint.unitName} выполняет {abilityName} по {target.blueprint.unitName}!");
         int hitChance = Mathf.Clamp((int)(user.runtimeStats.Accuracy.Value - target.runtimeStats.Evasion.Value), 10, 95);
         int roll = Random.Range(0, 100);
         if (roll > hitChance)
         {
             target.ShowMiss();
-            Debug.Log($"Промах при ударе с размаха! (Шанс: {hitChance}%, Выпало: {roll})");
+            Debug.Log($"Промах при использовании {abilityName}! (Шанс: {hitChance}%, Выпало: {roll})");
             return;
         }
         float rawDamage = Random.Range(user.runtimeStats.MinDamage.Value, user.runtimeStats.MaxDamage.Value + 1) * valueMultiplier;

@@ -27,6 +27,15 @@ public class UnitVisualDatabase : ScriptableObject
             }
         }
         
+        // Запасной вариант: поиск префаба по расе и классу, если для конкретного тира нет отдельной модели
+        foreach (var entry in entries)
+        {
+            if (entry.race == race && entry.unitClass == unitClass)
+            {
+                return entry.visualPrefab;
+            }
+        }
+
         return null;
     }
 }

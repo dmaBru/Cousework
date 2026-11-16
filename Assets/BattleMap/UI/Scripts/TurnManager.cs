@@ -29,6 +29,13 @@ public class TurnManager : MonoBehaviour
     public Button endTurnButton;
     private TextMeshProUGUI endTurnButtonText;
 
+    [Header("Ускорение времени (Space)")]
+    public float fastForwardSpeed = 2.5f;
+    private bool isFastForwardActive = false;
+    private float spaceKeyDownTime = 0f;
+    private bool isSpeedToggled = false;
+    private TextMeshProUGUI speedIndicatorText;
+
     private void Awake()
     {
         if (Instance == null) Instance = this;
@@ -38,7 +45,107 @@ public class TurnManager : MonoBehaviour
     private void Start()
     {
         InitEndTurnButton();
+        InitSpeedIndicator();
         StartCoroutine(InitTurnRoutine());
+    }
+
+    private void Update()
+    {
+        HandleSpeedUpInput();
+    }
+
+    private void InitSpeedIndicator()
+    {
+        Canvas canvas = FindFirstObjectByType<Canvas>();
+        if (canvas == null) return;
+
+        GameObject indObj = new GameObject("SpeedIndicator", typeof(RectTransform), typeof(TextMeshProUGUI));
+        indObj.transform.SetParent(canvas.transform, false);
+
+        RectTransform rt = indObj.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 1f);
+        rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -88f);
+        rt.sizeDelta = new Vector2(280f, 26f);
+
+        speedIndicatorText = indObj.GetComponent<TextMeshProUGUI>();
+        speedIndicatorText.fontSize = 13.5f;
+        speedIndicatorText.fontStyle = FontStyles.Bold;
+        speedIndicatorText.alignment = TextAlignmentOptions.Center;
+        speedIndicatorText.color = new Color(1f, 0.85f, 0.25f, 0.95f);
+        speedIndicatorText.text = ">> УСКОРЕНИЕ (x2.5)";
+        speedIndicatorText.raycastTarget = false;
+        indObj.SetActive(false);
+    }
+
+    private void HandleSpeedUpInput()
+    {
+        if (isBattleOver)
+        {
+            if (Time.timeScale != 1f) Time.timeScale = 1f;
+            if (speedIndicatorText != null && speedIndicatorText.gameObject.activeSelf)
+            {
+                speedIndicatorText.gameObject.SetActive(false);
+            }
+            return;
+        }
+
+        // При нажатии Пробела сбрасываем фокус с UI-кнопок, чтобы Space не кликал случайно кнопки интерфейса
+        if (Input.GetKeyDown(KeyCode.Space))
+        {
+            spaceKeyDownTime = Time.unscaledTime;
+            if (UnityEngine.EventSystems.EventSystem.current != null)
+            {
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+            }
+        }
+
+        if (Input.GetKey(KeyCode.Space))
+        {
+            Time.timeScale = fastForwardSpeed;
+            isFastForwardActive = true;
+            if (speedIndicatorText != null && !speedIndicatorText.gameObject.activeSelf)
+            {
+                speedIndicatorText.gameObject.SetActive(true);
+            }
+        }
+        else if (Input.GetKeyUp(KeyCode.Space))
+        {
+            float duration = Time.unscaledTime - spaceKeyDownTime;
+            if (duration < 0.25f)
+            {
+                // Быстрое нажатие переключает режим (Toggle)
+                isSpeedToggled = !isSpeedToggled;
+            }
+            else
+            {
+                // Длинное удержание возвращает к обычной скорости при отпускании
+                isSpeedToggled = false;
+            }
+
+            Time.timeScale = isSpeedToggled ? fastForwardSpeed : 1.0f;
+            isFastForwardActive = isSpeedToggled;
+
+            if (speedIndicatorText != null)
+            {
+                speedIndicatorText.gameObject.SetActive(isFastForwardActive);
+            }
+        }
+        else if (!isSpeedToggled && isFastForwardActive)
+        {
+            Time.timeScale = 1.0f;
+            isFastForwardActive = false;
+            if (speedIndicatorText != null && speedIndicatorText.gameObject.activeSelf)
+            {
+                speedIndicatorText.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private void OnDestroy()
+    {
+        Time.timeScale = 1.0f;
     }
 
     private void InitEndTurnButton()

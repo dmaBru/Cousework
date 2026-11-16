@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine.EventSystems;
@@ -268,19 +269,30 @@ public class UnitSelectionController : MonoBehaviour
 
     private void ExecuteAreaAbility(AbilityData ability, Vector2Int centerCoords)
     {
+        if (selectedUnit == null || selectedUnit.isDead) return;
         if (selectedUnit.runtimeStats.currentAp < ability.apCost)
         {
             Debug.Log("Недостаточно AP!");
             return;
         }
-        selectedUnit.runtimeStats.currentAp -= ability.apCost;
-        ability.ExecuteOnCell(selectedUnit, centerCoords, mapGenerator);
+        StartCoroutine(ExecuteAreaAbilityRoutine(selectedUnit, ability, centerCoords));
+    }
+
+    private IEnumerator ExecuteAreaAbilityRoutine(Unit user, AbilityData ability, Vector2Int centerCoords)
+    {
+        ClearHighlights();
+        DeselectCurrentUnit();
+
+        Vector3 targetWorldPos = mapGenerator.GetCell(centerCoords).worldPosition;
+        yield return StartCoroutine(user.RotateTowardsCoroutine(targetWorldPos));
+
+        user.runtimeStats.currentAp -= ability.apCost;
+        ability.ExecuteOnCell(user, centerCoords, mapGenerator);
+
         if (UnitHUDManager.Instance != null)
         {
             UnitHUDManager.Instance.UpdateStatsDisplay();
         }
-        ClearHighlights();
-        DeselectCurrentUnit();
     }
 
     public void SelectUnitForDeployment(Unit unit)

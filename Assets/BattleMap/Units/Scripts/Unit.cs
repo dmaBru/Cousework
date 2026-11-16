@@ -31,7 +31,8 @@ public class Unit : MonoBehaviour
 
     private MapGenerator mapGenerator;
     private GameObject currentVisualInstance;
-    private bool isMoving = false;
+    public bool isMoving { get; private set; } = false;
+    public bool isAttacking { get; private set; } = false;
 
     public void Initialize(UnitBlueprint data, Vector2Int startCoords, MapGenerator map)
     {
@@ -378,14 +379,59 @@ public class Unit : MonoBehaviour
 
     #region Cпособности
 
-    public void UseAbilityOnTarget(Unit targetUnit, AbilityData ability)
+    /// <summary>
+    /// Плавный разворот юнита к целевой точке в мировых координатах перед атакой.
+    /// Скорость подобрана так, чтобы разворот происходил живо, но был отчетливо заметен игроку (~0.28 сек на 180 градусов).
+    /// При ускорении времени (Space) поворот ускоряется синхронно с Time.timeScale.
+    /// </summary>
+    public IEnumerator RotateTowardsCoroutine(Vector3 targetWorldPos, float baseDuration = 0.28f)
     {
-        if (isDead) return;
+        Vector3 dir = targetWorldPos - transform.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.001f) yield break;
 
-        if (runtimeStats.currentAp < ability.apCost)
+        Quaternion startRot = transform.rotation;
+        Quaternion targetRot = Quaternion.LookRotation(dir);
+
+        float angle = Quaternion.Angle(startRot, targetRot);
+        if (angle < 4f)
         {
-            Debug.Log("Недостаточно Очков Действия (AP)!");
-            return;
+            transform.rotation = targetRot;
+            yield break;
+        }
+
+        // Длительность зависит от угла поворота (от 0.1 сек для малых доворотов до baseDuration на 180 градусов)
+        float duration = Mathf.Clamp(baseDuration * (angle / 180f), 0.1f, baseDuration);
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+            transform.rotation = Quaternion.Slerp(startRot, targetRot, t);
+            yield return null;
+        }
+
+        transform.rotation = targetRot;
+    }
+
+    /// <summary>
+    /// Корутина применения способности: юнит сначала плавно поворачивается лицом к врагу, и только затем наносится удар.
+    /// </summary>
+    public IEnumerator ExecuteAbilityOnTargetRoutine(Unit targetUnit, AbilityData ability, System.Action onComplete = null)
+    {
+        if (isDead || ability == null)
+        {
+            onComplete?.Invoke();
+            yield break;
+        }
+
+        isAttacking = true;
+
+        // Если цель — другой юнит и способность направленная (range > 0), плавно поворачиваемся к врагу лицом
+        if (targetUnit != null && targetUnit != this && ability.range > 0)
+        {
+            yield return StartCoroutine(RotateTowardsCoroutine(targetUnit.transform.position));
         }
 
         runtimeStats.currentAp -= ability.apCost;
@@ -396,6 +442,22 @@ public class Unit : MonoBehaviour
         {
             UnitHUDManager.Instance.UpdateStatsDisplay();
         }
+
+        isAttacking = false;
+        onComplete?.Invoke();
+    }
+
+    public void UseAbilityOnTarget(Unit targetUnit, AbilityData ability, System.Action onComplete = null)
+    {
+        if (isDead || isAttacking || isMoving) return;
+
+        if (runtimeStats.currentAp < ability.apCost)
+        {
+            Debug.Log("Недостаточно Очков Действия (AP)!");
+            return;
+        }
+
+        StartCoroutine(ExecuteAbilityOnTargetRoutine(targetUnit, ability, onComplete));
     }
 
     #endregion

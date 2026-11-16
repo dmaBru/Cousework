@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee5fd2d7c7f71746be3d496ddd79efd, type: 3}
+  m_Name: Class_BossSwordsman
+  m_EditorClassIdentifier: Assembly-CSharp::ClassData
+  classType: 1
+  className: "\u0420\u044B\u0446\u0430\u0440\u044C-\u041A\u043E\u043C\u0430\u043D\u0434\u043E\u0440"
+  baseHp: 25
+  baseArmor: 12
+  baseAP: 12
+  baseInitiative: 12
+  baseMinDamage: 5
+  baseMaxDamage: 9
+  baseAccuracy: 80
+  baseEvasion: 20
+  classAbilities:
+  - {fileID: 11400000, guid: 96564b1db4995ac47a084ffeb18090c8, type: 2}
+  - {fileID: 11400000, guid: 45074277e7b73014ca40982decde30f8, type: 2}
+  - {fileID: 11400000, guid: 68e0023e5fb430a499d5a37ad0e0f33c, type: 2}

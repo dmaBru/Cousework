@@ -63,15 +63,54 @@ public class EnemyAI : MonoBehaviour
             AbilityData chosenAbility = null;
             Vector2Int targetCastCell = targetPlayer.gridPosition;
 
-            // 1. Самоисцеление/бафф, если здоровье < 75%
+            // 0. Способность Босса: Командное исцеление (если есть раненые союзники в радиусе 2)
+            BossCommanderHealAbility bossHeal = null;
             foreach (var ab in abilities)
             {
-                if (ab != null && ab.range == 0 && enemyUnit.runtimeStats.currentAp >= ab.apCost)
+                if (ab is BossCommanderHealAbility bha)
                 {
-                    if (enemyUnit.runtimeStats.currentHp < enemyUnit.runtimeStats.MaxHP.Value * 0.75f)
+                    bossHeal = bha;
+                    break;
+                }
+            }
+
+            bool inAttackRange = CanUnitAttackTarget(enemyUnit, targetPlayer);
+
+            if (bossHeal != null && enemyUnit.runtimeStats.currentAp >= bossHeal.apCost)
+            {
+                int woundedCount = CountWoundedAlliesInRadius(enemyUnit, bossHeal.healRadius);
+                if (woundedCount > 0)
+                {
+                    if (inAttackRange)
                     {
-                        chosenAbility = ab;
-                        break;
+                        // Шанс применения примерно четверть (~25%) по сравнению с боевыми навыками
+                        if (Random.value < 0.25f)
+                        {
+                            chosenAbility = bossHeal;
+                            Debug.Log($"[EnemyAI] Босс решил применить {bossHeal.abilityName} (шанс 25%, раненых союзников в радиусе: {woundedCount})");
+                        }
+                    }
+                    else
+                    {
+                        // Если атаковать никого не может, но союзники рядом ранены — лечит их
+                        chosenAbility = bossHeal;
+                        Debug.Log($"[EnemyAI] Босс вне радиуса атаки и применяет {bossHeal.abilityName} для {woundedCount} союзников");
+                    }
+                }
+            }
+
+            // 1. Самоисцеление/бафф, если здоровье < 50% и способность не босс-хил
+            if (chosenAbility == null)
+            {
+                foreach (var ab in abilities)
+                {
+                    if (ab != null && ab.range == 0 && ab != bossHeal && enemyUnit.runtimeStats.currentAp >= ab.apCost)
+                    {
+                        if (enemyUnit.runtimeStats.currentHp < enemyUnit.runtimeStats.MaxHP.Value * 0.5f)
+                        {
+                            chosenAbility = ab;
+                            break;
+                        }
                     }
                 }
             }
@@ -136,12 +175,14 @@ public class EnemyAI : MonoBehaviour
                 }
                 else if (chosenAbility.targetsGround)
                 {
+                    Vector3 cellWorldPos = mapGenerator.GetCell(targetCastCell).worldPosition;
+                    yield return StartCoroutine(enemyUnit.RotateTowardsCoroutine(cellWorldPos));
                     chosenAbility.ExecuteOnCell(enemyUnit, targetCastCell, mapGenerator);
                     enemyUnit.runtimeStats.currentAp -= chosenAbility.apCost;
                 }
                 else
                 {
-                    enemyUnit.UseAbilityOnTarget(targetPlayer, chosenAbility);
+                    yield return StartCoroutine(enemyUnit.ExecuteAbilityOnTargetRoutine(targetPlayer, chosenAbility));
                 }
                 yield return new WaitForSeconds(0.6f);
             }
@@ -290,6 +331,26 @@ public class EnemyAI : MonoBehaviour
             }
         }
         return nearest;
+    }
+
+    private int CountWoundedAlliesInRadius(Unit caster, int radius)
+    {
+        int count = 0;
+        Unit[] allUnits = FindObjectsByType<Unit>(FindObjectsSortMode.None);
+        foreach (Unit u in allUnits)
+        {
+            if (u != null && !u.isDead && u.team == caster.team && u != caster)
+            {
+                if (u.runtimeStats.currentHp < u.runtimeStats.MaxHP.Value)
+                {
+                    if (GetHexDistance(caster.gridPosition, u.gridPosition) <= radius)
+                    {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
     }
 
     private int GetHexDistance(Vector2Int a, Vector2Int b)

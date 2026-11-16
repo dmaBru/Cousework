@@ -160,6 +160,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 573550636a454bd488357ad33ea3e383, type: 2}
   singleUnitToSpawn: {fileID: 11400000, guid: 702fbd71ee1228547b06b5013fcc1aee, type: 2}
   spawnCoordinates: {x: 1, y: 1}
+  bossBlueprint: {fileID: 0}
+  minEnemyCount: 2
+  maxEnemyCount: 5
+  growthPerNode: 0.45
+  enableRandomVariation: 1
 --- !u!114 &33257182
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1156,6 +1161,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2dae12b64d1f95845a7d03eb64606ccf, type: 2}
   singleUnitToSpawn: {fileID: 11400000, guid: d1c16c52d33b14d4a9aa0ba302bcca5b, type: 2}
   spawnCoordinates: {x: 5, y: 4}
+  bossBlueprint: {fileID: 11400000, guid: 9955bce8199733446b8955f145d8eb24, type: 2}
+  minEnemyCount: 2
+  maxEnemyCount: 6
+  growthPerNode: 0.45
+  enableRandomVariation: 1
 --- !u!4 &374903774
 Transform:
   m_ObjectHideFlags: 0
@@ -1620,7 +1630,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 469255915}
-  m_Mesh: {fileID: 1995171496}
+  m_Mesh: {fileID: 1933942715}
 --- !u!4 &469255919
 Transform:
   m_ObjectHideFlags: 0
@@ -3870,7 +3880,7 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!43 &1995171496
+--- !u!43 &1933942715
 Mesh:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

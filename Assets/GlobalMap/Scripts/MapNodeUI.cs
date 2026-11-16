@@ -19,7 +19,7 @@ public class MapNodeUI : MonoBehaviour
     #region
     [Header("Тестирование")]
     [Tooltip("Если включено, нажатие на узел битвы сразу засчитывает победу без загрузки сцены боя")]
-    public bool skipBattleNodes = true;
+    public bool skipBattleNodes = false;
     public MapNode NodeData => nodeData;
 
     #endregion

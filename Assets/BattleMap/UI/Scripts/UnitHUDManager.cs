@@ -130,7 +130,7 @@ public class UnitHUDManager : MonoBehaviour
         int remAp = Mathf.Max(0, stats.currentAp - ability.apCost);
         if (apText != null)
         {
-            apText.text = $"AP: {stats.currentAp} <color=#FFA726>➔ {remAp} (-{ability.apCost} AP)</color> / {stats.ActionPoints.Value}";
+            apText.text = $"AP: {stats.currentAp} <color=#FFA726>-> {remAp} (-{ability.apCost} AP)</color> / {stats.ActionPoints.Value}";
         }
     }
 

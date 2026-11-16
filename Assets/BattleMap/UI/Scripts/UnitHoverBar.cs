@@ -158,17 +158,17 @@ public class UnitHoverBar : MonoBehaviour
                 hpGhost.fillAmount = hpPercent;
                 hpFill.fillAmount = Mathf.Clamp01((float)remHp / maxHp);
 
-                // Наглядный показ изменения статов: 10 ➔ 4 (-6)
+                // Наглядный показ изменения статов: 10 -> 4 (-6)
                 if (predictedArmorLoss > 0)
                 {
-                    armorText.text = $"Броня: {curArmor} <color=#FFA726>➔ {remArmor} (-{predictedArmorLoss})</color>";
+                    armorText.text = $"Броня: {curArmor} <color=#FFA726>-> {remArmor} (-{predictedArmorLoss})</color>";
                 }
                 else
                 {
                     armorText.text = $"Броня: {curArmor} / {maxArmor}";
                 }
 
-                hpText.text = $"HP: {curHp} <color=#FF5252>➔ {remHp} (-{predictedHpLoss})</color>";
+                hpText.text = $"HP: {curHp} <color=#FF5252>-> {remHp} (-{predictedHpLoss})</color>";
 
                 // Расчет шанса попадания
                 int hitChance = Mathf.Clamp((int)(attacker.runtimeStats.Accuracy.Value - target.runtimeStats.Evasion.Value), 10, 95);

@@ -20,6 +20,19 @@ public class UnitSpawner : MonoBehaviour
     public UnitBlueprint singleUnitToSpawn;
     public Vector2Int spawnCoordinates = new Vector2Int(5, 4);
 
+    [Header("Босс")]
+    public UnitBlueprint bossBlueprint;
+
+    [Header("Настройки масштабирования сложности врагов")]
+    [Tooltip("Минимальное количество врагов в обычном бою")]
+    public int minEnemyCount = 2;
+    [Tooltip("Максимальный лимит врагов в обычном бою (защита от переполнения поля)")]
+    public int maxEnemyCount = 5;
+    [Tooltip("Прирост базового числа врагов за каждый пройденный узел")]
+    [Range(0.1f, 1f)] public float growthPerNode = 0.45f;
+    [Tooltip("Влияние случайности (+-1 враг в отряде)")]
+    public bool enableRandomVariation = true;
+
     private void Start()
     {
         if(mapGenerator != null)
@@ -186,10 +199,57 @@ public class UnitSpawner : MonoBehaviour
             Debug.LogWarning("[UnitSpawner] Не задан базовый префаб или MapGenerator для врагов!");
             return;
         }
+
+        bool isBossFight = (RunManager.CurrentNode != null && RunManager.CurrentNode.nodeType == NodeType.Boss);
+
+        if (isBossFight)
+        {
+            Debug.Log("<color=red>[UnitSpawner] Запуск битвы с БОССОМ!</color>");
+            HashSet<Vector2Int> usedCoords = new HashSet<Vector2Int>();
+
+            // 1. Гарантированный спавн босса
+            UnitBlueprint bossBp = bossBlueprint;
+            if (bossBp == null)
+            {
+                bossBp = Resources.Load<UnitBlueprint>("Boss_Swordsman");
+            }
+            if (bossBp != null)
+            {
+                Vector2Int bossCoords = FindFreeCellForEnemy(usedCoords);
+                if (bossCoords != new Vector2Int(-999, -999))
+                {
+                    usedCoords.Add(bossCoords);
+                    SpawnUnitInstance(bossBp, bossCoords, UnitTeam.Enemy);
+                    Debug.Log($"[UnitSpawner] Босс {bossBp.unitName} успешно заспавнен на {bossCoords}!");
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[UnitSpawner] bossBlueprint не назначен для битвы с боссом!");
+            }
+
+            // 2. Спавн 2 эскортных бойцов, чтобы босс мог командовать и лечить их
+            int escortCount = 2;
+            for (int i = 0; i < escortCount; i++)
+            {
+                UnitBlueprint bp = GetEnemyBlueprint(i);
+                if (bp != null)
+                {
+                    Vector2Int spawnCoords = FindFreeCellForEnemy(usedCoords);
+                    if (spawnCoords != new Vector2Int(-999, -999))
+                    {
+                        usedCoords.Add(spawnCoords);
+                        SpawnUnitInstance(bp, spawnCoords, UnitTeam.Enemy);
+                    }
+                }
+            }
+            return;
+        }
+
         int nodeIndex = RunManager.CurrentNodeIndex;
-        int enemyCount = Mathf.Max(1, Mathf.RoundToInt(nodeIndex * 1.5f));
-        Debug.Log($"[UnitSpawner] Спавн противников для узла #{nodeIndex}: количество = {enemyCount}");
-        HashSet<Vector2Int> usedCoords = new HashSet<Vector2Int>();
+        int enemyCount = CalculateEnemyCount(nodeIndex);
+        Debug.Log($"[UnitSpawner] Спавн противников для узла #{nodeIndex}: количество = {enemyCount} (диапазон [{minEnemyCount}-{maxEnemyCount}])");
+        HashSet<Vector2Int> usedCoordsNormal = new HashSet<Vector2Int>();
         for (int i = 0; i < enemyCount; i++)
         {
             UnitBlueprint bp = GetEnemyBlueprint(i);
@@ -198,15 +258,41 @@ public class UnitSpawner : MonoBehaviour
                 Debug.LogWarning("[UnitSpawner] Нет назначенного UnitBlueprint для врага!");
                 break;
             }
-            Vector2Int spawnCoords = FindFreeCellForEnemy(usedCoords);
+            Vector2Int spawnCoords = FindFreeCellForEnemy(usedCoordsNormal);
             if (spawnCoords == new Vector2Int(-999, -999))
             {
                 Debug.LogWarning("[UnitSpawner] Не найдено свободной клетки для спавна врага!");
                 break;
             }
-            usedCoords.Add(spawnCoords);
+            usedCoordsNormal.Add(spawnCoords);
             SpawnUnitInstance(bp, spawnCoords, UnitTeam.Enemy);
         }
+    }
+
+    /// <summary>
+    /// Рассчитывает сбалансированное количество врагов с постепенным ростом и контролируемой случайностью.
+    /// Предотвращает переполнение поля (максимум maxEnemyCount) и обеспечивает тактическую глубину.
+    /// </summary>
+    public int CalculateEnemyCount(int nodeIndex)
+    {
+        // Базовый расчет: плавно растет с узлами (узлы 1-2: 2, узлы 3-4: 3, узлы 5-6: 4, узлы 7+: 5)
+        float baseProgress = minEnemyCount + (nodeIndex - 1) * growthPerNode;
+        int baseCount = Mathf.RoundToInt(baseProgress);
+
+        int variation = 0;
+        if (enableRandomVariation)
+        {
+            // Случайный тактический разброс:
+            // 25% шанс легкой стычки (-1 враг)
+            // 50% шанс стандартного отряда (0)
+            // 25% шанс усиленной засады (+1 враг)
+            float roll = Random.value;
+            if (roll < 0.25f) variation = -1;
+            else if (roll > 0.75f) variation = 1;
+        }
+
+        int finalCount = Mathf.Clamp(baseCount + variation, minEnemyCount, maxEnemyCount);
+        return finalCount;
     }
 
     private UnitBlueprint GetEnemyBlueprint(int index)
