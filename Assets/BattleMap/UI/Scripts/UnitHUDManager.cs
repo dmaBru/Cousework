@@ -46,6 +46,11 @@ public class UnitHUDManager : MonoBehaviour
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
+
+        if (FindFirstObjectByType<BattleUnitRosterUI>() == null)
+        {
+            gameObject.AddComponent<BattleUnitRosterUI>();
+        }
     }
 
     private void Start()

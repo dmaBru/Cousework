@@ -244,7 +244,8 @@ public class UnitSelectionController : MonoBehaviour
             Vector2Int targetCoords = cellRef.coordinates;
             int col = targetCoords.x + (targetCoords.y >> 1);
 
-            if (col <= mapGenerator.playerSpawnWidth)
+            // Зона расстановки ограничена строго 3 клетками (col < playerSpawnWidth)
+            if (col < mapGenerator.playerSpawnWidth)
             {
                 MapGenerator.CellData cell = mapGenerator.GetCell(targetCoords);
                 if (cell.isWalkable && !cell.hasStructure)
@@ -282,7 +283,7 @@ public class UnitSelectionController : MonoBehaviour
         DeselectCurrentUnit();
     }
 
-    private void SelectUnitForDeployment(Unit unit)
+    public void SelectUnitForDeployment(Unit unit)
     {
         selectedUnit = unit;
         ClearHighlights();
@@ -419,9 +420,18 @@ public class UnitSelectionController : MonoBehaviour
         }
     }
 
-    private void SelectUnit(Unit unit)
+    public Unit SelectedUnit => selectedUnit;
+
+    public void SelectUnit(Unit unit)
     {
         if (unit == null || unit.isDead) return;
+
+        // Если идет фаза расстановки — переключаемся на логику расстановки, а не боевого перемещения
+        if (TurnManager.Instance != null && TurnManager.Instance.currentState == GameTurnState.Deployment)
+        {
+            SelectUnitForDeployment(unit);
+            return;
+        }
 
         selectedUnit = unit;
         selectedAbility = null;

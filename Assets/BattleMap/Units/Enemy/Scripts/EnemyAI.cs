@@ -30,18 +30,40 @@ public class EnemyAI : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-        bool canAttackFromHere = CanUnitAttackTarget(enemyUnit, targetPlayer);
-
-        if (!canAttackFromHere)
+        // Определяем, является ли юнит дистанционным (лучником) и его максимальную дальность
+        int maxAttackRange = 1;
+        bool isRanged = false;
+        if (enemyUnit.blueprint != null && enemyUnit.blueprint.classData != null)
         {
-            yield return StartCoroutine(TryMoveTowardsAttackPosition(enemyUnit, targetPlayer));
+            foreach (var ab in enemyUnit.blueprint.classData.classAbilities)
+            {
+                if (ab != null && ab.range > 1)
+                {
+                    isRanged = true;
+                    maxAttackRange = Mathf.Max(maxAttackRange, ab.range);
+                }
+            }
         }
 
+        int currentDist = GetHexDistance(enemyUnit.gridPosition, targetPlayer.gridPosition);
+        bool canAttackFromHere = CanUnitAttackTarget(enemyUnit, targetPlayer);
+
+        // Лучник должен переместиться, если он не достает ДО цели, ИЛИ если враг подошел вплотную (дистанция <= 1)
+        bool shouldReposition = !canAttackFromHere || (isRanged && currentDist <= 1);
+
+        if (shouldReposition)
+        {
+            yield return StartCoroutine(TryMoveTowardsAttackPosition(enemyUnit, targetPlayer, isRanged, maxAttackRange));
+        }
+
+        // Выбор и применение способности после движения
         if (enemyUnit.blueprint != null && enemyUnit.blueprint.classData != null)
         {
             var abilities = enemyUnit.blueprint.classData.classAbilities;
             AbilityData chosenAbility = null;
+            Vector2Int targetCastCell = targetPlayer.gridPosition;
 
+            // 1. Самоисцеление/бафф, если здоровье < 75%
             foreach (var ab in abilities)
             {
                 if (ab != null && ab.range == 0 && enemyUnit.runtimeStats.currentAp >= ab.apCost)
@@ -54,22 +76,57 @@ public class EnemyAI : MonoBehaviour
                 }
             }
 
+            // 2. Если бафф не нужен, ищем атакующую способность
             if (chosenAbility == null)
             {
-                List<AbilityData> attackAbilities = new List<AbilityData>();
+                // Сначала проверяем стрельбу по области (targetsGround)
+                AbilityData areaAbility = null;
                 foreach (var ab in abilities)
                 {
-                    if (ab != null && CanAttackTarget(enemyUnit, targetPlayer, ab))
+                    if (ab != null && ab.targetsGround && CanAttackTarget(enemyUnit, targetPlayer, ab))
                     {
-                        attackAbilities.Add(ab);
+                        areaAbility = ab;
+                        break;
                     }
                 }
-                if (attackAbilities.Count > 0)
+
+                if (areaAbility != null)
                 {
-                    chosenAbility = attackAbilities[Random.Range(0, attackAbilities.Count)];
+                    // Проверяем: нет ли в зоне поражения СОЮЗНИКОВ для ИИ юнита
+                    bool hasAlliesInArea = CheckIfAlliesInArea(targetPlayer.gridPosition, enemyUnit.team);
+                    if (!hasAlliesInArea)
+                    {
+                        chosenAbility = areaAbility;
+                        targetCastCell = targetPlayer.gridPosition;
+                        Debug.Log($"[EnemyAI] {enemyUnit.blueprint.unitName} использует {areaAbility.abilityName}: союзников в области нет!");
+                    }
+                    else
+                    {
+                        Debug.Log($"[EnemyAI] {enemyUnit.blueprint.unitName} не использует {areaAbility.abilityName}: в зоне поражения есть союзники!");
+                    }
+                }
+
+                // Если стрельба по области не подошла или её нет — используем точечную атаку
+                if (chosenAbility == null)
+                {
+                    List<AbilityData> attackAbilities = new List<AbilityData>();
+                    foreach (var ab in abilities)
+                    {
+                        if (ab != null && !ab.targetsGround && ab.range > 0 && CanAttackTarget(enemyUnit, targetPlayer, ab))
+                        {
+                            attackAbilities.Add(ab);
+                        }
+                    }
+                    if (attackAbilities.Count > 0)
+                    {
+                        // Приоритет способности с наибольшим уроном/дальностью
+                        attackAbilities.Sort((a, b) => (b.valueMultiplier * b.range).CompareTo(a.valueMultiplier * a.range));
+                        chosenAbility = attackAbilities[0];
+                    }
                 }
             }
 
+            // Применяем выбранную способность
             if (chosenAbility != null)
             {
                 Debug.Log($"ИИ {enemyUnit.blueprint.unitName} применяет способность: {chosenAbility.abilityName}!");
@@ -79,7 +136,7 @@ public class EnemyAI : MonoBehaviour
                 }
                 else if (chosenAbility.targetsGround)
                 {
-                    chosenAbility.ExecuteOnCell(enemyUnit, targetPlayer.gridPosition, mapGenerator);
+                    chosenAbility.ExecuteOnCell(enemyUnit, targetCastCell, mapGenerator);
                     enemyUnit.runtimeStats.currentAp -= chosenAbility.apCost;
                 }
                 else
@@ -89,7 +146,6 @@ public class EnemyAI : MonoBehaviour
                 yield return new WaitForSeconds(0.6f);
             }
         }
-
 
         yield return new WaitForSeconds(0.3f);
         Debug.Log($"--- ИИ закончил ход ---");
@@ -125,7 +181,35 @@ public class EnemyAI : MonoBehaviour
         return false;
     }
 
-    private IEnumerator TryMoveTowardsAttackPosition(Unit enemyUnit, Unit targetPlayer)
+    private bool CheckIfAlliesInArea(Vector2Int centerCoords, UnitTeam attackerTeam)
+    {
+        Vector2Int[] areaOffsets = new Vector2Int[]
+        {
+            new Vector2Int(0, 0),
+            new Vector2Int(1, 0),
+            new Vector2Int(1, -1),
+            new Vector2Int(0, -1),
+            new Vector2Int(-1, 0),
+            new Vector2Int(-1, 1),
+            new Vector2Int(0, 1)
+        };
+
+        foreach (var offset in areaOffsets)
+        {
+            Vector2Int hexCoord = centerCoords + offset;
+            if (TurnManager.Instance != null)
+            {
+                Unit unit = TurnManager.Instance.GetUnitAtCell(hexCoord);
+                if (unit != null && !unit.isDead && unit.team == attackerTeam)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private IEnumerator TryMoveTowardsAttackPosition(Unit enemyUnit, Unit targetPlayer, bool isRanged, int maxAttackRange)
     {
         Dictionary<Vector2Int, int> costMap;
         var cameFrom = enemyUnit.GetReachableCellsWithPath(out costMap);
@@ -133,22 +217,48 @@ public class EnemyAI : MonoBehaviour
         int targetHeight = mapGenerator.GetCell(targetCoords).heightLevel;
         Vector2Int bestCell = enemyUnit.gridPosition;
         float bestScore = float.MaxValue;
-        // Ищем клетку, которая позволяет атаковать цель или приближает к допустимой высоте
+
         foreach (Vector2Int reachableCell in costMap.Keys)
         {
             if (reachableCell == targetCoords) continue;
             int dist = GetHexDistance(reachableCell, targetCoords);
             int hCell = mapGenerator.GetCell(reachableCell).heightLevel;
             int heightDiff = Mathf.Abs(hCell - targetHeight);
-            // Если клетка в упор (дистанция 1), но высота > 1 — штрафуем ее, так как оттуда нельзя ударить в ближнем бою
-            float penalty = (dist <= 1 && heightDiff > 1) ? 10f : 0f;
-            float score = dist + heightDiff * 2f + penalty;
+
+            float score;
+            if (isRanged)
+            {
+                // Лучник держит дистанцию от 2 до maxAttackRange:
+                if (dist <= 1)
+                {
+                    // Огромный штраф за стояние в упор
+                    score = 200f + dist;
+                }
+                else if (dist <= maxAttackRange)
+                {
+                    // В пределах дальности выстрела! Предпочитает держаться как можно дальше (ближе к maxAttackRange)
+                    score = (maxAttackRange - dist) * 2f + heightDiff * 2f;
+                }
+                else
+                {
+                    // Слишком далеко, нужно подходить ближе
+                    score = 50f + (dist - maxAttackRange) * 10f + heightDiff * 2f;
+                }
+            }
+            else
+            {
+                // Мили-юнит подходит в упор
+                float penalty = (dist <= 1 && heightDiff > 1) ? 20f : 0f;
+                score = dist + heightDiff * 2f + penalty;
+            }
+
             if (score < bestScore)
             {
                 bestScore = score;
                 bestCell = reachableCell;
             }
         }
+
         if (bestCell != enemyUnit.gridPosition)
         {
             List<Vector2Int> path = enemyUnit.BuildPathToTarget(bestCell, cameFrom);
@@ -190,5 +300,4 @@ public class EnemyAI : MonoBehaviour
             Mathf.Abs((a.x + a.y) - (b.x + b.y))
         );
     }
-
 }

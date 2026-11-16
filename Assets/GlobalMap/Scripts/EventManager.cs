@@ -30,8 +30,8 @@ public class EventManager : MonoBehaviour
     {
         if (EventDialogUI.Instance == null)
         {
-            GameObject uiObj = new GameObject("EventDialogUI");
-            uiObj.AddComponent<EventDialogUI>();
+            Debug.LogError("[EventManager] EventDialogUI не найден на сцене Canvas!");
+            return;
         }
         // Случайно выбираем одно из 3 событий (0, 1 или 2)
         int roll = Random.Range(0, 3);

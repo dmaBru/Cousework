@@ -43,6 +43,19 @@ public class RTSCameraController : MonoBehaviour
     private float yawVelocity;
     private float distanceVelocity;
 
+    public static RTSCameraController Instance { get; private set; }
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
+
+    public void FocusOn(Vector3 targetPosition)
+    {
+        focusPoint = targetPosition;
+    }
+
     private void Start()
     {
         currentYaw = transform.eulerAngles.y;

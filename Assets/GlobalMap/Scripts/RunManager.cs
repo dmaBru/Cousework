@@ -7,7 +7,7 @@ public static class RunManager
     public static MapNode CurrentNode;
 
     public static int CurrentNodeIndex = 1;
-    public static int Points = 50;
+    public static int Points = 10;
     public static bool HasActiveRun => CurrentMapLayers != null && CurrentMapLayers.Count > 0;
 
     #region Старт забега
@@ -16,7 +16,7 @@ public static class RunManager
         CurrentMapLayers = generatedLayers;
         CurrentNode = null;
         CurrentNodeIndex = 1;
-        Points = 50;
+        Points = 10;
     }
     #endregion
 
@@ -59,8 +59,9 @@ public static class RunManager
         CurrentMapLayers = null;
         CurrentNode = null;
         CurrentNodeIndex = 1;
-        Points = 50;
+        Points = 10;
         SquadManager.ArmyRoster.Clear();
+        SquadManager.HasInitializedRoster = false;
     }
 
     #endregion

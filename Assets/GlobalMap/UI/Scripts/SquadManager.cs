@@ -29,6 +29,7 @@ public class SquadManager : MonoBehaviour
     public GameObject unitCardPrefab;
 
     public static List<SquadUnit> ArmyRoster = new List<SquadUnit>();
+    public static bool HasInitializedRoster = false;
     public const int MaxBattleMinions = 5;
 
     public static int SelectedCount
@@ -42,6 +43,22 @@ public class SquadManager : MonoBehaviour
                     count++;
             }
             return count;
+        }
+    }
+
+    public static List<SquadUnit> SelectedSquadUnits
+    {
+        get
+        {
+            var list = new List<SquadUnit>();
+            foreach (var u in ArmyRoster)
+            {
+                if (u != null && u.isSelectedForBattle && u.blueprint != null)
+                {
+                    list.Add(u);
+                }
+            }
+            return list;
         }
     }
 
@@ -75,8 +92,9 @@ public class SquadManager : MonoBehaviour
 
     private void InitRosterIfEmpty()
     {
-        if (ArmyRoster.Count == 0 && defaultStartingUnits.Count > 0)
+        if (!HasInitializedRoster && ArmyRoster.Count == 0 && defaultStartingUnits.Count > 0)
         {
+            HasInitializedRoster = true;
             for (int i = 0; i < defaultStartingUnits.Count; i++)
             {
                 if (defaultStartingUnits[i] != null)

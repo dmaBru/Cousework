@@ -14,6 +14,8 @@ public class Unit : MonoBehaviour
     public UnitBlueprint blueprint;
     public UnitVisualDatabase visualDatabase;
     public UnitTeam team = UnitTeam.Player;
+    [Tooltip("UID юнита из SquadManager.ArmyRoster (для удаления при гибели)")]
+    public string squadUnitUid;
 
     [Header("Текущее состояние юнита")]
     public Vector2Int gridPosition;
@@ -43,6 +45,55 @@ public class Unit : MonoBehaviour
         transform.position = GetExactSurfacePosition(cell.worldPosition);
 
         SpawnVisualModel();
+        CreateTeamRing();
+    }
+
+    private GameObject teamRingObj;
+
+    private void Start()
+    {
+        if (teamRingObj == null && !isDead)
+        {
+            CreateTeamRing();
+        }
+    }
+
+    public void CreateTeamRing()
+    {
+        if (teamRingObj != null) Destroy(teamRingObj);
+
+        teamRingObj = new GameObject("TeamRing");
+        teamRingObj.transform.SetParent(transform, false);
+        teamRingObj.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+
+        LineRenderer lr = teamRingObj.AddComponent<LineRenderer>();
+        lr.useWorldSpace = false;
+        lr.loop = true;
+        lr.positionCount = 32;
+        lr.startWidth = 0.07f;
+        lr.endWidth = 0.07f;
+
+        float radius = 0.6f;
+        Vector3[] points = new Vector3[32];
+        for (int i = 0; i < 32; i++)
+        {
+            float angle = i * Mathf.PI * 2f / 32;
+            points[i] = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+        }
+        lr.SetPositions(points);
+
+        Shader s = Shader.Find("Universal Render Pipeline/Unlit");
+        if (s == null) s = Shader.Find("Sprites/Default");
+        Material mat = new Material(s);
+
+        Color ringColor = (team == UnitTeam.Player) 
+            ? new Color(0.15f, 0.95f, 0.45f, 0.85f)   // Изумрудно-зеленый (Союзник)
+            : new Color(1f, 0.22f, 0.22f, 0.85f);     // Алый (Враг)
+
+        mat.color = ringColor;
+        lr.material = mat;
+        lr.startColor = ringColor;
+        lr.endColor = ringColor;
     }
 
     private void SpawnVisualModel()
@@ -355,6 +406,32 @@ public class Unit : MonoBehaviour
     {
         if (isDead) return;
         isDead = true;
+
+        if (teamRingObj != null)
+        {
+            Destroy(teamRingObj);
+        }
+
+        // Если погиб боец игрока — навсегда удаляем его из ростера армии
+        if (team == UnitTeam.Player && blueprint != null && !blueprint.unitName.Contains("Некромант"))
+        {
+            int idx = -1;
+            if (!string.IsNullOrEmpty(squadUnitUid))
+            {
+                idx = SquadManager.ArmyRoster.FindIndex(su => su != null && su.uid == squadUnitUid);
+            }
+            if (idx < 0)
+            {
+                // Запасной поиск по выбранному в бой юниту с тем же чертежом
+                idx = SquadManager.ArmyRoster.FindIndex(su => su != null && su.isSelectedForBattle && su.blueprint == blueprint);
+            }
+            if (idx >= 0)
+            {
+                string deadName = SquadManager.ArmyRoster[idx].blueprint != null ? SquadManager.ArmyRoster[idx].blueprint.unitName : blueprint.unitName;
+                Debug.Log($"[Unit.Die] Боец {deadName} (UID: {SquadManager.ArmyRoster[idx].uid}) погиб в бою и навсегда удален из ростера армии!");
+                SquadManager.ArmyRoster.RemoveAt(idx);
+            }
+        }
 
         if (runtimeStats != null)
         {

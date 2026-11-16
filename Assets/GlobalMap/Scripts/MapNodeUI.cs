@@ -93,7 +93,7 @@ public class MapNodeUI : MonoBehaviour
             }
             else
             {
-                iconImage.color = new Color(0.55f, 0.55f, 0.55f, 0.35f);
+                iconImage.color = new Color(0.72f, 0.72f, 0.78f, 0.85f);
                 transform.localScale = Vector3.one;
             }
         }
@@ -136,7 +136,7 @@ public class MapNodeUI : MonoBehaviour
             if (skipBattleNodes)
             {
                 Debug.Log($"[MapNodeUI] Битва {nodeData.nodeType} пропущена (Debug). Узел засчитан!");
-                RunManager.Points += 25;
+                RunManager.Points += 15;
                 RunManager.CompleteCurrentNode();
                 if (GlobalMapView.Instance != null)
                 {
@@ -144,9 +144,9 @@ public class MapNodeUI : MonoBehaviour
                 }
                 return;
             }
-            if (SquadManager.SelectedCount == 0)
+            if (SquadManager.SelectedCount == 0 && SquadManager.ArmyRoster.Count > 0)
             {
-                Debug.LogWarning("[MapNodeUI] Нельзя начать бой без юнитов! Выберите бойцов в нижней панели.");
+                Debug.LogWarning("[MapNodeUI] Нельзя начать бой без выбранных бойцов! Выберите бойцов в нижней панели.");
                 return;
             }
             SceneManager.LoadScene("BattleScene");

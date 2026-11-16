@@ -36,6 +36,13 @@ public class UnitSpawner : MonoBehaviour
     }
 
     #region Спавн отряда с глобальной карты
+
+    private struct PlayerSpawnEntry
+    {
+        public UnitBlueprint blueprint;
+        public string squadUnitUid;
+    }
+
     public void SpawnPlayerSquad()
     {
         if (baseUnitPrefab == null || mapGenerator == null)
@@ -43,30 +50,45 @@ public class UnitSpawner : MonoBehaviour
             Debug.LogWarning("[UnitSpawner] Не задан базовый префаб или MapGenerator!");
             return;
         }
-        List<UnitBlueprint> blueprintsToSpawn = new List<UnitBlueprint>();
 
+        List<PlayerSpawnEntry> unitsToSpawn = new List<PlayerSpawnEntry>();
+
+        // 1. Командир (Некромант)
         if (necromancerBlueprint != null)
         {
-            blueprintsToSpawn.Add(necromancerBlueprint);
+            unitsToSpawn.Add(new PlayerSpawnEntry { blueprint = necromancerBlueprint, squadUnitUid = null });
         }
 
-        if (SquadManager.SelectedForBattle != null && SquadManager.SelectedForBattle.Count > 0)
+        // 2. Выбранные миньоны из глобального ростера
+        var selectedSquad = SquadManager.SelectedSquadUnits;
+        if (selectedSquad != null && selectedSquad.Count > 0)
         {
-            blueprintsToSpawn.AddRange(SquadManager.SelectedForBattle);
+            foreach (var su in selectedSquad)
+            {
+                if (su != null && su.blueprint != null)
+                {
+                    unitsToSpawn.Add(new PlayerSpawnEntry { blueprint = su.blueprint, squadUnitUid = su.uid });
+                }
+            }
         }
         else if (fallbackRoster != null && fallbackRoster.Count > 0)
         {
-            blueprintsToSpawn.AddRange(fallbackRoster);
+            foreach (var bp in fallbackRoster)
+            {
+                if (bp != null) unitsToSpawn.Add(new PlayerSpawnEntry { blueprint = bp, squadUnitUid = null });
+            }
         }
         else if (singleUnitToSpawn != null)
         {
-            blueprintsToSpawn.Add(singleUnitToSpawn);
+            unitsToSpawn.Add(new PlayerSpawnEntry { blueprint = singleUnitToSpawn, squadUnitUid = null });
         }
+
         HashSet<Vector2Int> usedCoords = new HashSet<Vector2Int>();
         int maxZoneX = mapGenerator.playerSpawnWidth;
-        foreach (var bp in blueprintsToSpawn)
+
+        foreach (var entry in unitsToSpawn)
         {
-            if (bp == null) continue;
+            if (entry.blueprint == null) continue;
             Vector2Int freeCoord = FindFreeCellInDeploymentZone(usedCoords, maxZoneX);
             if (freeCoord == new Vector2Int(-999, -999))
             {
@@ -74,7 +96,7 @@ public class UnitSpawner : MonoBehaviour
                 break;
             }
             usedCoords.Add(freeCoord);
-            SpawnUnitInstance(bp, freeCoord, UnitTeam.Player);
+            SpawnUnitInstance(entry.blueprint, freeCoord, UnitTeam.Player, entry.squadUnitUid);
         }
     }
 
@@ -92,7 +114,8 @@ public class UnitSpawner : MonoBehaviour
         }
         SpawnUnitInstance(singleUnitToSpawn, targetCoords, unitTeam);
     }
-    private Unit SpawnUnitInstance(UnitBlueprint bp, Vector2Int coords, UnitTeam team)
+
+    private Unit SpawnUnitInstance(UnitBlueprint bp, Vector2Int coords, UnitTeam team, string squadUid = null)
     {
         MapGenerator.CellData cell = mapGenerator.GetCell(coords);
         GameObject unitObj = Instantiate(baseUnitPrefab, cell.worldPosition, Quaternion.identity);
@@ -101,8 +124,9 @@ public class UnitSpawner : MonoBehaviour
         {
             unit.visualDatabase = visualDatabase;
             unit.team = team;
+            unit.squadUnitUid = squadUid;
             unit.Initialize(bp, coords, mapGenerator);
-            Debug.Log($"[UnitSpawner] Заспавнен {bp.unitName} ({team}) на клетке {coords}");
+            Debug.Log($"[UnitSpawner] Заспавнен {bp.unitName} ({team}) на клетке {coords}" + (!string.IsNullOrEmpty(squadUid) ? $" [UID: {squadUid}]" : ""));
         }
         return unit;
     }
@@ -119,7 +143,7 @@ public class UnitSpawner : MonoBehaviour
 
             int col = coords.x + (coords.y >> 1);
 
-            if (col <= maxX && cell.isWalkable && !cell.hasStructure && !used.Contains(coords))
+            if (col < maxX && cell.isWalkable && !cell.hasStructure && !used.Contains(coords))
             {
                 if (TurnManager.Instance != null && TurnManager.Instance.IsCellOccupiedByAliveUnit(coords))
                     continue;

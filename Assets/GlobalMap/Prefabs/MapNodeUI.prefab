@@ -141,7 +141,7 @@ MonoBehaviour:
   eventIcon: {fileID: 21300000, guid: 80ed5186395548c398f3374992f1a846, type: 3}
   merchantIcon: {fileID: 21300000, guid: 12e583de736544d8a41a00f6da4dc802, type: 3}
   bossIcon: {fileID: 21300000, guid: 6926a158cd4449e5b2d24facb6e5c786, type: 3}
-  skipBattleNodes: 1
+  skipBattleNodes: 0
 --- !u!1 &7428207215375316013
 GameObject:
   m_ObjectHideFlags: 0

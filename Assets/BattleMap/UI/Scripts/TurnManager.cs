@@ -161,9 +161,10 @@ public class TurnManager : MonoBehaviour
     private void TriggerVictory()
     {
         isBattleOver = true;
-        RunManager.Points += 25;
+        int victoryReward = 15;
+        RunManager.Points += victoryReward;
 
-        Debug.Log("=== ПОБЕДА В БОЮ! ===");
+        Debug.Log($"=== ПОБЕДА В БОЮ! Начислено очков: +{victoryReward} ===");
 
         if (endTurnButton != null) endTurnButton.interactable = false;
 
@@ -175,7 +176,7 @@ public class TurnManager : MonoBehaviour
 
         if (UnitHUDManager.Instance != null)
         {
-            UnitHUDManager.Instance.ShowVictoryScreen(15); // +15 очков по GDD
+            UnitHUDManager.Instance.ShowVictoryScreen(victoryReward);
         }
     }
 
