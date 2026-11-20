@@ -29,8 +29,12 @@ public class Unit : MonoBehaviour
     [Header("Состояние смерти")]
     public bool isDead = false;
 
-    private MapGenerator mapGenerator;
+    [Header("Стрельба лучника")]
+    [SerializeField] private GameObject arrowProjectilePrefab;
+
+    public MapGenerator mapGenerator { get; private set; }
     private GameObject currentVisualInstance;
+    private Animator unitAnimator;
     public bool isMoving { get; private set; } = false;
     public bool isAttacking { get; private set; } = false;
 
@@ -112,6 +116,7 @@ public class Unit : MonoBehaviour
             currentVisualInstance = Instantiate(prefab, transform);
             currentVisualInstance.transform.localPosition = Vector3.zero;
             currentVisualInstance.transform.localRotation = Quaternion.identity;
+            unitAnimator = currentVisualInstance.GetComponentInChildren<Animator>();
         }
     }
 
@@ -182,7 +187,11 @@ public class Unit : MonoBehaviour
             DamagePopup.Create(transform.position, actualHpDamage, isArmorDamage: false);
         }
 
-        StartCoroutine(PlayHitFeedbackCoroutine());
+        if (hitFeedbackCoroutine != null)
+        {
+            StopCoroutine(hitFeedbackCoroutine);
+        }
+        hitFeedbackCoroutine = StartCoroutine(PlayHitFeedbackCoroutine());
 
         if (UnitHUDManager.Instance != null)
         {
@@ -379,6 +388,97 @@ public class Unit : MonoBehaviour
 
     #region Cпособности
 
+    public bool HasAnimator()
+    {
+        if (unitAnimator == null && currentVisualInstance != null)
+        {
+            unitAnimator = currentVisualInstance.GetComponentInChildren<Animator>();
+        }
+        return unitAnimator != null && unitAnimator.runtimeAnimatorController != null;
+    }
+
+    public void PlayAnimation(string triggerName)
+    {
+        if (HasAnimator())
+        {
+            foreach (var param in unitAnimator.parameters)
+            {
+                if (param.name == triggerName)
+                {
+                    unitAnimator.ResetTrigger(triggerName);
+                    unitAnimator.SetTrigger(triggerName);
+                    return;
+                }
+            }
+        }
+    }
+
+    public float GetAnimationLength(string clipNameOrTrigger, float fallbackDuration = 0.5f)
+    {
+        if (!HasAnimator()) return fallbackDuration;
+
+        var clips = unitAnimator.runtimeAnimatorController.animationClips;
+        if (clips != null)
+        {
+            foreach (var clip in clips)
+            {
+                if (clip != null && clip.name.IndexOf(clipNameOrTrigger, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return clip.length;
+                }
+            }
+        }
+        return fallbackDuration;
+    }
+
+    public string GetAbilityAnimationTrigger(AbilityData ability)
+    {
+        if (ability == null) return "Attack";
+
+        // Способность щита / защиты копейщика (Стена щитов)
+        if (ability is ShieldWallAbilitiy ||
+            ability.abilityName.IndexOf("щит", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("shield", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return "Shield";
+        }
+
+        // Способность высасывания жизни некроманта
+        if (ability is LifeDrainAbility ||
+            ability.abilityName.IndexOf("высасыван", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("drain", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return "HealAttack";
+        }
+
+        // Способность воскрешения мертвых некроманта
+        if (ability is ResurrectAbility ||
+            ability.abilityName.IndexOf("воскреш", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("resurrect", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return "Resurrect";
+        }
+
+        // Способности исцеления / молитвы мечника
+        if (ability is PrayAbility ||
+            ability is BossCommanderHealAbility ||
+            ability.abilityName.IndexOf("молитв", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("исцелен", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("стойкост", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("heal", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("pray", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return "Heal";
+        }
+
+        if (ability.range == 0)
+        {
+            return "Heal";
+        }
+
+        return "Attack";
+    }
+
     /// <summary>
     /// Плавный разворот юнита к целевой точке в мировых координатах перед атакой.
     /// Скорость подобрана так, чтобы разворот происходил живо, но был отчетливо заметен игроку (~0.28 сек на 180 градусов).
@@ -415,8 +515,110 @@ public class Unit : MonoBehaviour
         transform.rotation = targetRot;
     }
 
+    #region Логика анимации и выстрела лучника
+
+    public bool IsArcher()
+    {
+        if (blueprint != null && blueprint.classData != null && blueprint.classData.classType == UnitClass.Archer)
+            return true;
+        if (blueprint != null && (blueprint.unitName.IndexOf("лучник", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                  blueprint.unitName.IndexOf("archer", System.StringComparison.OrdinalIgnoreCase) >= 0))
+            return true;
+        return false;
+    }
+
+    public Renderer GetHandArrowRenderer()
+    {
+        if (currentVisualInstance == null) return null;
+        Transform[] allChildren = currentVisualInstance.GetComponentsInChildren<Transform>(true);
+        foreach (var t in allChildren)
+        {
+            if (t.name.Equals("Arrow", System.StringComparison.OrdinalIgnoreCase))
+            {
+                Renderer r = t.GetComponent<Renderer>();
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    public Transform GetBowstringTransform()
+    {
+        if (currentVisualInstance == null) return null;
+        Transform[] allChildren = currentVisualInstance.GetComponentsInChildren<Transform>(true);
+        foreach (var t in allChildren)
+        {
+            if (t.name.IndexOf("Bowstring", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return t;
+            }
+        }
+        return null;
+    }
+
+    private IEnumerator ExecuteArcherShotRoutine(Vector3 targetPos, System.Action onImpact)
+    {
+        PlayAnimation("Attack");
+
+        // Ждем момент спуска тетивы (кадр 70 при 24fps = 2.917с)
+        yield return new WaitForSeconds(2.917f);
+
+        // Останавливаем анимацию на моменте выстрела
+        if (unitAnimator != null) unitAnimator.speed = 0f;
+
+        // Скрываем стрелу в руке / луке
+        Renderer handArrow = GetHandArrowRenderer();
+        if (handArrow != null) handArrow.enabled = false;
+
+        // Точка вылета стрелы (тетива лука или позиция перед лучником)
+        Transform bowstring = GetBowstringTransform();
+        Vector3 spawnPos = bowstring != null ? bowstring.position : (transform.position + Vector3.up * 1.0f + transform.forward * 0.3f);
+
+        // Спавним летящую стрелу по параболической дуге
+        GameObject projPrefab = arrowProjectilePrefab != null ? arrowProjectilePrefab : Resources.Load<GameObject>("ArrowProjectile");
+        if (projPrefab != null)
+        {
+            GameObject projObj = Instantiate(projPrefab, spawnPos, Quaternion.identity);
+            ArrowProjectile proj = projObj.GetComponent<ArrowProjectile>();
+
+            bool hitOccurred = false;
+            proj.Launch(spawnPos, targetPos, () =>
+            {
+                try
+                {
+                    onImpact?.Invoke();
+                }
+                finally
+                {
+                    hitOccurred = true;
+                }
+            });
+
+            // Ждем завершения полета стрелы и попадания
+            while (!hitOccurred) yield return null;
+        }
+        else
+        {
+            onImpact?.Invoke();
+        }
+
+        // После попадания стрелы возобновляем анимацию лучника
+        if (unitAnimator != null) unitAnimator.speed = 1f;
+
+        // Ждем, пока рука потянется к колчану (кадр 95 при 24fps = ~1.04с после спуска)
+        yield return new WaitForSeconds(1.04f);
+
+        // В момент взятия стрелы из колчана снова делаем стрелу в руке видимой
+        if (handArrow != null) handArrow.enabled = true;
+
+        // Дожидаемся возвращения лучника в исходную боевую стойку (оставшиеся ~1.0с)
+        yield return new WaitForSeconds(1.00f);
+    }
+
+    #endregion
+
     /// <summary>
-    /// Корутина применения способности: юнит сначала плавно поворачивается лицом к врагу, и только затем наносится удар.
+    /// Корутина применения способности по одиночной цели (другому юниту).
     /// </summary>
     public IEnumerator ExecuteAbilityOnTargetRoutine(Unit targetUnit, AbilityData ability, System.Action onComplete = null)
     {
@@ -436,7 +638,139 @@ public class Unit : MonoBehaviour
 
         runtimeStats.currentAp -= ability.apCost;
 
-        ability.Execute(this, targetUnit);
+        bool isArcher = IsArcher();
+        if (isArcher && HasAnimator())
+        {
+            Vector3 targetPos = targetUnit != null 
+                ? (targetUnit.transform.position + Vector3.up * 0.9f) 
+                : (transform.position + transform.forward * 3f);
+
+            yield return StartCoroutine(ExecuteArcherShotRoutine(targetPos, () =>
+            {
+                ability.Execute(this, targetUnit);
+            }));
+        }
+        else
+        {
+            // Проигрывание анимации ближнего боя / исцеления / защиты
+            string animTrigger = GetAbilityAnimationTrigger(ability);
+            if (HasAnimator() && !string.IsNullOrEmpty(animTrigger))
+            {
+                PlayAnimation(animTrigger);
+                float clipLen = GetAnimationLength(animTrigger, 1.2f);
+                yield return new WaitForSeconds(clipLen * 0.4f);
+                ability.Execute(this, targetUnit);
+                yield return new WaitForSeconds(clipLen * 0.6f);
+            }
+            else
+            {
+                ability.Execute(this, targetUnit);
+            }
+        }
+
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateStatsDisplay();
+        }
+
+        isAttacking = false;
+        onComplete?.Invoke();
+    }
+
+    /// <summary>
+    /// Корутина применения способности по области / клетке карты (например, Град стрел / AreaShot).
+    /// </summary>
+    public IEnumerator ExecuteAbilityOnCellRoutine(Vector2Int targetCell, MapGenerator mapGen, AbilityData ability, System.Action onComplete = null)
+    {
+        if (isDead || ability == null)
+        {
+            onComplete?.Invoke();
+            yield break;
+        }
+
+        isAttacking = true;
+
+        Vector3 cellWorldPos = (mapGen != null && mapGen.AllGridCells != null && mapGen.AllGridCells.ContainsKey(targetCell)) 
+            ? mapGen.GetCell(targetCell).worldPosition 
+            : transform.position + transform.forward * 3f;
+
+        yield return StartCoroutine(RotateTowardsCoroutine(cellWorldPos));
+
+        runtimeStats.currentAp -= ability.apCost;
+
+        bool isArcher = IsArcher();
+        if (isArcher && HasAnimator())
+        {
+            Vector3 targetPos = cellWorldPos + Vector3.up * 0.2f;
+
+            yield return StartCoroutine(ExecuteArcherShotRoutine(targetPos, () =>
+            {
+                ability.ExecuteOnCell(this, targetCell, mapGen);
+            }));
+        }
+        else
+        {
+            string animTrigger = GetAbilityAnimationTrigger(ability);
+            if (HasAnimator() && !string.IsNullOrEmpty(animTrigger))
+            {
+                PlayAnimation(animTrigger);
+                float clipLen = GetAnimationLength(animTrigger, 1.2f);
+                yield return new WaitForSeconds(clipLen * 0.4f);
+                ability.ExecuteOnCell(this, targetCell, mapGen);
+                yield return new WaitForSeconds(clipLen * 0.6f);
+            }
+            else
+            {
+                ability.ExecuteOnCell(this, targetCell, mapGen);
+            }
+        }
+
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateStatsDisplay();
+        }
+
+        isAttacking = false;
+        onComplete?.Invoke();
+    }
+
+    /// <summary>
+    /// Корутина ритуала воскрешения трупа врага: поворот к трупу, трата всех AP, ритуальная анимация, замена трупа на союзника.
+    /// </summary>
+    public IEnumerator ExecuteResurrectRoutine(Unit deadEnemy, AbilityData ability, System.Action onComplete = null)
+    {
+        if (isDead || ability == null || deadEnemy == null)
+        {
+            onComplete?.Invoke();
+            yield break;
+        }
+
+        isAttacking = true;
+
+        // Поворот лицом к воскрешаемому трупу
+        yield return StartCoroutine(RotateTowardsCoroutine(deadEnemy.transform.position));
+
+        // Способность использует ВСЮ AP некроманта
+        runtimeStats.currentAp = 0;
+
+        string animTrigger = GetAbilityAnimationTrigger(ability);
+        if (HasAnimator() && !string.IsNullOrEmpty(animTrigger))
+        {
+            PlayAnimation(animTrigger);
+            float clipLen = GetAnimationLength(animTrigger, 2.5f);
+
+            // Ждем кульминации ритуала (~50% длительности: посох и руки воздеты к небу)
+            yield return new WaitForSeconds(clipLen * 0.5f);
+
+            ability.Execute(this, deadEnemy);
+
+            // Опускание посоха и завершение анимации (оставшиеся 50%)
+            yield return new WaitForSeconds(clipLen * 0.5f);
+        }
+        else
+        {
+            ability.Execute(this, deadEnemy);
+        }
 
         if (UnitHUDManager.Instance != null)
         {
@@ -462,12 +796,23 @@ public class Unit : MonoBehaviour
 
     #endregion
 
+    private void OnDisable()
+    {
+        if (unitAnimator != null) unitAnimator.speed = 1f;
+        Renderer handArrow = GetHandArrowRenderer();
+        if (handArrow != null) handArrow.enabled = true;
+    }
+
     #region Смерть
 
     public void Die()
     {
         if (isDead) return;
         isDead = true;
+
+        if (unitAnimator != null) unitAnimator.speed = 1f;
+        Renderer handArrow = GetHandArrowRenderer();
+        if (handArrow != null) handArrow.enabled = true;
 
         if (teamRingObj != null)
         {

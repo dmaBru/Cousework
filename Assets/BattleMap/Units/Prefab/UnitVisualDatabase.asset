@@ -16,32 +16,32 @@ MonoBehaviour:
   - race: 0
     tier: 0
     unitClass: 0
-    visualPrefab: {fileID: 1015319488362931730, guid: 644d2ce5bc059a14c8a672408a5ced57, type: 3}
+    visualPrefab: {fileID: 4173047953288984175, guid: fbcc4ef2fa2dc7a4fb2f80afdd22f6a4, type: 3}
   - race: 2
     tier: 0
     unitClass: 0
-    visualPrefab: {fileID: 7044942924340838391, guid: e4069218baf43d74c95202667ca803a1, type: 3}
+    visualPrefab: {fileID: 3254534627002729576, guid: 37c7deacc05128d499faa38e67f2d29a, type: 3}
   - race: 2
     tier: 0
     unitClass: 1
-    visualPrefab: {fileID: 2464028768686977172, guid: e19f7772559031b46863c63d2c839c3c, type: 3}
+    visualPrefab: {fileID: 1777333580416721307, guid: 4faa6c115a5cb3d47b23a091ff451225, type: 3}
   - race: 0
     tier: 0
     unitClass: 1
-    visualPrefab: {fileID: 1432351573385237864, guid: 3f51df221d849794d9dca2f3e20c7f7f, type: 3}
+    visualPrefab: {fileID: 3191243628073069847, guid: c0c4a444ebd84a8409c946901f1e4286, type: 3}
   - race: 2
     tier: 0
     unitClass: 2
-    visualPrefab: {fileID: 5477748800340196473, guid: f1cf6d2f69c26c6418d9007bbd1d4345, type: 3}
+    visualPrefab: {fileID: 2249490886173675893, guid: 5bb42f51eed5626468a5b89716591443, type: 3}
   - race: 0
     tier: 0
     unitClass: 2
-    visualPrefab: {fileID: 8434761740815509191, guid: 2b673899e9a7dc449b9e1eddcfb3fdfa, type: 3}
+    visualPrefab: {fileID: 2733719130991130992, guid: 225b64c9df605c147be9d4ca4a69c3cb, type: 3}
   - race: 2
     tier: 2
     unitClass: 3
-    visualPrefab: {fileID: 3349192965630079563, guid: 6a980e3b9a0e8dd4e8d161eef1183bd7, type: 3}
+    visualPrefab: {fileID: 3096295276701858029, guid: 6a980e3b9a0e8dd4e8d161eef1183bd7, type: 3}
   - race: 0
     tier: 2
     unitClass: 1
-    visualPrefab: {fileID: 1432351573385237864, guid: 3f51df221d849794d9dca2f3e20c7f7f, type: 3}
+    visualPrefab: {fileID: 3191243628073069847, guid: c0c4a444ebd84a8409c946901f1e4286, type: 3}

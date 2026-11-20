@@ -328,6 +328,18 @@ public class TurnManager : MonoBehaviour
         return null;
     }
 
+    public Unit GetDeadEnemyAtCell(Vector2Int coords)
+    {
+        foreach (var corpse in deadBodies)
+        {
+            if (corpse != null && corpse.isDead && corpse.gridPosition == coords && corpse.team == UnitTeam.Enemy)
+            {
+                return corpse;
+            }
+        }
+        return null;
+    }
+
     public void EndPlayerTurn()
     {
         if (isBattleOver || currentState != GameTurnState.PlayerTurn)

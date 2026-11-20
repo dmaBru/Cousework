@@ -24,3 +24,4 @@ MonoBehaviour:
   baseEvasion: 15
   classAbilities:
   - {fileID: 11400000, guid: 8edf45577578e5b448bfb7ee3536081b, type: 2}
+  - {fileID: 11400000, guid: 4c7b23c6baf19aa40ba46a573de8fda0, type: 2}

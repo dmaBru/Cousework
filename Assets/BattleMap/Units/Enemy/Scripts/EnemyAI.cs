@@ -171,20 +171,17 @@ public class EnemyAI : MonoBehaviour
                 Debug.Log($"ИИ {enemyUnit.blueprint.unitName} применяет способность: {chosenAbility.abilityName}!");
                 if (chosenAbility.range == 0)
                 {
-                    enemyUnit.UseAbilityOnTarget(enemyUnit, chosenAbility);
+                    yield return StartCoroutine(enemyUnit.ExecuteAbilityOnTargetRoutine(enemyUnit, chosenAbility));
                 }
                 else if (chosenAbility.targetsGround)
                 {
-                    Vector3 cellWorldPos = mapGenerator.GetCell(targetCastCell).worldPosition;
-                    yield return StartCoroutine(enemyUnit.RotateTowardsCoroutine(cellWorldPos));
-                    chosenAbility.ExecuteOnCell(enemyUnit, targetCastCell, mapGenerator);
-                    enemyUnit.runtimeStats.currentAp -= chosenAbility.apCost;
+                    yield return StartCoroutine(enemyUnit.ExecuteAbilityOnCellRoutine(targetCastCell, mapGenerator, chosenAbility));
                 }
                 else
                 {
                     yield return StartCoroutine(enemyUnit.ExecuteAbilityOnTargetRoutine(targetPlayer, chosenAbility));
                 }
-                yield return new WaitForSeconds(0.6f);
+                yield return new WaitForSeconds(0.4f);
             }
         }
 

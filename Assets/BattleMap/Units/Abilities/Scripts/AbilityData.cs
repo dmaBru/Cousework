@@ -10,6 +10,7 @@ public abstract class AbilityData : ScriptableObject
     public float valueMultiplier = 1.0f;
 
     public virtual bool targetsGround => false;
+    public virtual bool targetsCorpse => false;
 
     public abstract void Execute(Unit user, Unit target);
 

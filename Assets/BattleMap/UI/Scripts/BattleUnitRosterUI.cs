@@ -300,6 +300,29 @@ public class BattleUnitRosterUI : MonoBehaviour
     {
         bool needRebuild = false;
 
+        // Проверяем изменение количества живых союзников (например, при воскрешении врага в союзника)
+        int currentAlivePlayerCount = 0;
+        if (TurnManager.Instance != null && TurnManager.Instance.allUnits != null)
+        {
+            foreach (var u in TurnManager.Instance.allUnits)
+            {
+                if (u != null && u.team == UnitTeam.Player && !u.isDead) currentAlivePlayerCount++;
+            }
+        }
+        else
+        {
+            Unit[] allUnits = FindObjectsByType<Unit>(FindObjectsSortMode.None);
+            foreach (var u in allUnits)
+            {
+                if (u != null && u.team == UnitTeam.Player && !u.isDead) currentAlivePlayerCount++;
+            }
+        }
+
+        if (currentAlivePlayerCount != spawnedCards.Count)
+        {
+            needRebuild = true;
+        }
+
         Unit currentSelected = UnitSelectionController.Instance != null 
             ? UnitSelectionController.Instance.SelectedUnit 
             : null;

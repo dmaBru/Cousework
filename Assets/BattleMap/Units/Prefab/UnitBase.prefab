@@ -48,11 +48,13 @@ MonoBehaviour:
   blueprint: {fileID: 11400000, guid: a2e8261d189a1a8429faf43f9c24b0d8, type: 2}
   visualDatabase: {fileID: 11400000, guid: cd1c03e6fa51ac44ca023956c5eeb978, type: 2}
   team: 0
+  squadUnitUid: 
   gridPosition: {x: 0, y: 0}
   moveSpeed: 4
   jumpHeight: 0.6
   verticalOffset: 1.5
   isDead: 0
+  arrowProjectilePrefab: {fileID: 1050136647002116827, guid: 7d147e62645eb1047b3b0adfd1af4345, type: 3}
 --- !u!136 &3796828500842724636
 CapsuleCollider:
   m_ObjectHideFlags: 0

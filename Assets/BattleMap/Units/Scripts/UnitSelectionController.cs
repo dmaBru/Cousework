@@ -64,6 +64,47 @@ public class UnitSelectionController : MonoBehaviour
                     return;
                 }
 
+                // Применение способности на труп врага (Воскрешение мертвых)
+                if (selectedUnit != null && selectedAbility != null && selectedAbility.targetsCorpse)
+                {
+                    Vector2Int targetCoords = clickedUnit != null ? clickedUnit.gridPosition : (cellRef != null ? cellRef.coordinates : new Vector2Int(-999, -999));
+                    if (targetCoords.x != -999)
+                    {
+                        int distance = Mathf.Max(
+                            Mathf.Abs(selectedUnit.gridPosition.x - targetCoords.x),
+                            Mathf.Abs(selectedUnit.gridPosition.y - targetCoords.y),
+                            Mathf.Abs((selectedUnit.gridPosition.x + selectedUnit.gridPosition.y) - (targetCoords.x + targetCoords.y))
+                        );
+
+                        if (distance <= selectedAbility.range)
+                        {
+                            Unit deadEnemy = (clickedUnit != null && clickedUnit.isDead && clickedUnit.team == UnitTeam.Enemy)
+                                ? clickedUnit
+                                : (TurnManager.Instance != null ? TurnManager.Instance.GetDeadEnemyAtCell(targetCoords) : null);
+
+                            if (deadEnemy != null)
+                            {
+                                if (TurnManager.Instance != null && TurnManager.Instance.IsCellOccupiedByAliveUnit(targetCoords))
+                                {
+                                    Debug.Log("Нельзя воскресить: клетка уже занята живым юнитом!");
+                                    return;
+                                }
+
+                                ExecuteResurrectAbility(selectedAbility, deadEnemy);
+                            }
+                            else
+                            {
+                                Debug.Log("В этой клетке нет трупа врага для воскрешения!");
+                            }
+                        }
+                        else
+                        {
+                            Debug.Log("Труп врага вне досягаемости способности (радиус 2)!");
+                        }
+                    }
+                    return;
+                }
+
                 if (clickedUnit != null)
                 {
 
@@ -267,6 +308,22 @@ public class UnitSelectionController : MonoBehaviour
         }
     }
 
+    private void ExecuteResurrectAbility(AbilityData ability, Unit deadEnemy)
+    {
+        if (selectedUnit == null || selectedUnit.isDead || deadEnemy == null) return;
+        if (selectedUnit.runtimeStats.currentAp < ability.apCost)
+        {
+            Debug.Log("Недостаточно AP для воскрешения!");
+            return;
+        }
+
+        ClearHighlights();
+        Unit user = selectedUnit;
+        DeselectCurrentUnit();
+
+        StartCoroutine(user.ExecuteResurrectRoutine(deadEnemy, ability));
+    }
+
     private void ExecuteAreaAbility(AbilityData ability, Vector2Int centerCoords)
     {
         if (selectedUnit == null || selectedUnit.isDead) return;
@@ -283,11 +340,7 @@ public class UnitSelectionController : MonoBehaviour
         ClearHighlights();
         DeselectCurrentUnit();
 
-        Vector3 targetWorldPos = mapGenerator.GetCell(centerCoords).worldPosition;
-        yield return StartCoroutine(user.RotateTowardsCoroutine(targetWorldPos));
-
-        user.runtimeStats.currentAp -= ability.apCost;
-        ability.ExecuteOnCell(user, centerCoords, mapGenerator);
+        yield return StartCoroutine(user.ExecuteAbilityOnCellRoutine(centerCoords, mapGenerator, ability));
 
         if (UnitHUDManager.Instance != null)
         {
