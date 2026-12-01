@@ -56,26 +56,69 @@ public class TurnManager : MonoBehaviour
 
     private void InitSpeedIndicator()
     {
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = (UnitHUDManager.Instance != null) ? UnitHUDManager.Instance.GetComponentInParent<Canvas>() : null;
+        if (canvas == null)
+        {
+            foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                if (c.renderMode == RenderMode.ScreenSpaceOverlay)
+                {
+                    canvas = c;
+                    break;
+                }
+            }
+        }
         if (canvas == null) return;
 
-        GameObject indObj = new GameObject("SpeedIndicator", typeof(RectTransform), typeof(TextMeshProUGUI));
-        indObj.transform.SetParent(canvas.transform, false);
+        // Находим корневую панель хода (например, TurnHeaderBackground) внутри Canvas
+        Transform turnPanel = null;
+        if (UnitHUDManager.Instance != null && UnitHUDManager.Instance.turnPhaseText != null)
+        {
+            Transform current = UnitHUDManager.Instance.turnPhaseText.transform;
+            while (current.parent != null && current.parent != canvas.transform)
+            {
+                current = current.parent;
+            }
+            if (current.parent == canvas.transform)
+            {
+                turnPanel = current;
+            }
+        }
 
+        GameObject indObj = new GameObject("SpeedIndicator", typeof(RectTransform), typeof(TextMeshProUGUI));
         RectTransform rt = indObj.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 1f);
-        rt.anchorMax = new Vector2(0.5f, 1f);
-        rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, -88f);
-        rt.sizeDelta = new Vector2(280f, 26f);
+
+        if (turnPanel != null)
+        {
+            indObj.transform.SetParent(turnPanel, false);
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -10f);
+        }
+        else
+        {
+            indObj.transform.SetParent(canvas.transform, false);
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -185f);
+        }
+
+        rt.sizeDelta = new Vector2(420f, 38f);
 
         speedIndicatorText = indObj.GetComponent<TextMeshProUGUI>();
-        speedIndicatorText.fontSize = 13.5f;
+        speedIndicatorText.fontSize = 22f;
         speedIndicatorText.fontStyle = FontStyles.Bold;
         speedIndicatorText.alignment = TextAlignmentOptions.Center;
-        speedIndicatorText.color = new Color(1f, 0.85f, 0.25f, 0.95f);
+        speedIndicatorText.color = new Color(1f, 0.85f, 0.25f, 1f);
         speedIndicatorText.text = ">> УСКОРЕНИЕ (x2.5)";
         speedIndicatorText.raycastTarget = false;
+
+        var shadow = indObj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+
         indObj.SetActive(false);
     }
 
@@ -265,13 +308,27 @@ public class TurnManager : MonoBehaviour
         }
     }
 
+    private bool HasDefeatedBoss()
+    {
+        foreach (var corpse in deadBodies)
+        {
+            if (corpse != null && corpse.team == UnitTeam.Enemy && corpse.IsBoss())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void TriggerVictory()
     {
         isBattleOver = true;
         int victoryReward = 15;
         RunManager.Points += victoryReward;
 
-        Debug.Log($"=== ПОБЕДА В БОЮ! Начислено очков: +{victoryReward} ===");
+        bool isBossFight = (RunManager.CurrentNode != null && RunManager.CurrentNode.nodeType == NodeType.Boss) || HasDefeatedBoss();
+
+        Debug.Log($"=== ПОБЕДА В БОЮ! {(isBossFight ? "(БОСС ПОВЕРЖЕН) " : "")}Начислено очков: +{victoryReward} ===");
 
         if (endTurnButton != null) endTurnButton.interactable = false;
 
@@ -283,7 +340,14 @@ public class TurnManager : MonoBehaviour
 
         if (UnitHUDManager.Instance != null)
         {
-            UnitHUDManager.Instance.ShowVictoryScreen(victoryReward);
+            if (isBossFight)
+            {
+                UnitHUDManager.Instance.ShowBossVictoryScreen();
+            }
+            else
+            {
+                UnitHUDManager.Instance.ShowVictoryScreen(victoryReward);
+            }
         }
     }
 

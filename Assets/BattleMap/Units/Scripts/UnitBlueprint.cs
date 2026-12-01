@@ -11,6 +11,9 @@ public class UnitBlueprint : ScriptableObject
     [Header("Иконка для карточки")]
     public Sprite icon;
 
+    [Header("Особый статус")]
+    public bool isBoss = false;
+
     public RuntimeUnitStatus CreateRuntimeStatus()
     {
         if (classData == null || tierData == null) return null;

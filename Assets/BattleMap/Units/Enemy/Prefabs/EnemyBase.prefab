@@ -53,6 +53,8 @@ MonoBehaviour:
   moveSpeed: 4
   jumpHeight: 0.6
   verticalOffset: 1.5
+  zoneOfControlInterceptChance: 0.8
+  isPinnedThisTurn: 0
   isDead: 0
   arrowProjectilePrefab: {fileID: 1050136647002116827, guid: 7d147e62645eb1047b3b0adfd1af4345, type: 3}
 --- !u!136 &3796828500842724636

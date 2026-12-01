@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 28e1e89ede7f3974da67d8da3292a353
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - sfxSource: {instanceID: 0}
+  - pulledTitivaClip: {fileID: 8300000, guid: 47656eb7a4ad1fb46abda515a9db1ccf, type: 3}
+  - exhaustionMagicClip: {fileID: 8300000, guid: 402c4defe73e4bb4abe4a91347d3fcc2, type: 3}
+  - resurrectionMagicClip: {fileID: 8300000, guid: 2a9dd982a3957dc4085ac1e72ba39bf4, type: 3}
+  - healClip: {fileID: 8300000, guid: ded00beb020f90f439e2c981aff864a0, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

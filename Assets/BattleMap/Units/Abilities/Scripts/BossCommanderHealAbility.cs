@@ -23,6 +23,7 @@ public class BossCommanderHealAbility : AbilityData
 
     public override void Execute(Unit user, Unit target)
     {
+        BattleAudioManager.Instance?.PlayHealSound();
         Debug.Log($"<color=yellow>[Босс]</color> {user.blueprint.unitName} использует {abilityName} и вдохновляет союзников в радиусе {healRadius}!");
 
         Unit[] allUnits = Object.FindObjectsByType<Unit>(FindObjectsSortMode.None);
@@ -39,6 +40,7 @@ public class BossCommanderHealAbility : AbilityData
             {
                 int healAmount = Random.Range(minHeal, maxHeal + 1);
                 u.Heal(healAmount);
+                SpawnVfx(vfxPrefab, u.transform.position);
                 healedCount++;
                 Debug.Log($"[Босс] Исцелен союзник {u.blueprint.unitName} на {healAmount} HP (дистанция {dist})");
             }

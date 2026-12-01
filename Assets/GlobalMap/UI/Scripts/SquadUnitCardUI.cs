@@ -94,6 +94,10 @@ public class SquadUnitCardUI : MonoBehaviour
 
         if (cardButton != null)
         {
+            UIButtonSound btnSound = cardButton.GetComponent<UIButtonSound>();
+            if (btnSound == null) btnSound = cardButton.gameObject.AddComponent<UIButtonSound>();
+            btnSound.soundType = ButtonSoundType.None; // Звук выбора миньона воспроизводится в ToggleUnitSelection
+
             cardButton.onClick.RemoveAllListeners();
             cardButton.onClick.AddListener(() => onClick?.Invoke());
         }

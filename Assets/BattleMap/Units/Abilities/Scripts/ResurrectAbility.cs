@@ -19,6 +19,7 @@ public class ResurrectAbility : AbilityData
         if (user == null || target == null) return;
 
         Vector2Int cellCoords = target.gridPosition;
+        Vector3 resurrectVfxPos = target.transform.position;
 
         // Определяем класс поверженного врага
         UnitClass enemyClass = (target.blueprint != null && target.blueprint.classData != null)
@@ -34,6 +35,9 @@ public class ResurrectAbility : AbilityData
         }
 
         Debug.Log($"[ResurrectAbility] {user.blueprint.unitName} воскрешает труп {target.blueprint.unitName} ({enemyClass}) как {undeadBp.unitName} на клетке {cellCoords}!");
+
+        BattleAudioManager.Instance?.PlayResurrectionSound();
+        SpawnVfx(vfxPrefab, resurrectVfxPos);
 
         // 1. Удаляем труп врага с арены
         if (TurnManager.Instance != null)

@@ -137,6 +137,11 @@ public class SquadManager : MonoBehaviour
     {
         if (unit == null) return;
 
+        if (GameAudioManager.Instance != null)
+        {
+            GameAudioManager.Instance.PlayUnitSelect();
+        }
+
         if (unit.isSelectedForBattle)
         {
             unit.isSelectedForBattle = false;

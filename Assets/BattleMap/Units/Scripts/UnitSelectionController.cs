@@ -254,34 +254,7 @@ public class UnitSelectionController : MonoBehaviour
         }
         if (cellRef != null && selectedUnit != null)
         {
-            if (selectedAbility != null)
-            {
-                if (selectedAbility.targetsGround)
-                {
-                    Vector2Int clickedCoords = cellRef.coordinates;
-                    int distance = Mathf.Max(
-                        Mathf.Abs(selectedUnit.gridPosition.x - clickedCoords.x),
-                        Mathf.Abs(selectedUnit.gridPosition.y - clickedCoords.y),
-                        Mathf.Abs((selectedUnit.gridPosition.x + selectedUnit.gridPosition.y) - (clickedCoords.x + clickedCoords.y))
-                    );
-
-                    if (distance <= selectedAbility.range)
-                    {
-                        ExecuteAreaAbility(selectedAbility, clickedCoords);
-                    }
-                    else
-                    {
-                        Debug.Log("Клетка вне дальности способности!");
-                    }
-                }
-                else
-                {
-                    {
-                        Debug.Log("Сначала примените способность по цели или отмените её (ПКМ).");
-                    }
-                }
-                return;
-            }
+            selectedAbility = null;
 
             Vector2Int targetCoords = cellRef.coordinates;
             int col = targetCoords.x + (targetCoords.y >> 1);
@@ -350,7 +323,15 @@ public class UnitSelectionController : MonoBehaviour
 
     public void SelectUnitForDeployment(Unit unit)
     {
+        if (unit == null || unit.isDead) return;
+
+        if (GameAudioManager.Instance != null)
+        {
+            GameAudioManager.Instance.PlayUnitSelect();
+        }
+
         selectedUnit = unit;
+        selectedAbility = null;
         ClearHighlights();
         List<Vector2Int> deploymentCells = new List<Vector2Int>();
 
@@ -387,6 +368,12 @@ public class UnitSelectionController : MonoBehaviour
 
     public void SelectAbility(AbilityData ability)
     {
+        if (TurnManager.Instance != null && TurnManager.Instance.currentState == GameTurnState.Deployment)
+        {
+            Debug.Log("Нельзя использовать способности во время фазы расстановки!");
+            return;
+        }
+
         if (selectedUnit == null || selectedUnit.isDead) return;
 
         if (selectedUnit.runtimeStats.currentAp < ability.apCost)
@@ -489,7 +476,12 @@ public class UnitSelectionController : MonoBehaviour
 
     public void SelectUnit(Unit unit)
     {
-        if (unit == null || unit.isDead) return;
+        if (unit == null || unit.isDead || unit.isMoving || unit.isAttacking) return;
+
+        if (GameAudioManager.Instance != null)
+        {
+            GameAudioManager.Instance.PlayUnitSelect();
+        }
 
         // Если идет фаза расстановки — переключаемся на логику расстановки, а не боевого перемещения
         if (TurnManager.Instance != null && TurnManager.Instance.currentState == GameTurnState.Deployment)

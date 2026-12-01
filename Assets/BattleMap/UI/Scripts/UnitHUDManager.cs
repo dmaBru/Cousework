@@ -33,10 +33,17 @@ public class UnitHUDManager : MonoBehaviour
     public GameObject defeatPanel;
     public Button defeatButton;
 
+    [Header("Окно победы над боссом")]
+    public GameObject bossVictoryPanel;
+    public TextMeshProUGUI bossVictoryDescriptionText;
+    public Button bossVictoryMainMenuButton;
+
     private struct AbilityButtonEntry
     {
         public Button button;
         public AbilityData ability;
+        public TextMeshProUGUI label;
+        public Image icon;
     }
 
     private List<AbilityButtonEntry> spawnedButtons = new List<AbilityButtonEntry>();
@@ -59,6 +66,7 @@ public class UnitHUDManager : MonoBehaviour
 
         if (victoryPanel != null) victoryPanel.SetActive(false);
         if (defeatPanel != null) defeatPanel.SetActive(false);
+        if (bossVictoryPanel != null) bossVictoryPanel.SetActive(false);
 
         if (victoryButton != null)
         {
@@ -70,6 +78,12 @@ public class UnitHUDManager : MonoBehaviour
         {
             defeatButton.onClick.RemoveAllListeners();
             defeatButton.onClick.AddListener(OnDefeatRestartClicked);
+        }
+
+        if (bossVictoryMainMenuButton != null)
+        {
+            bossVictoryMainMenuButton.onClick.RemoveAllListeners();
+            bossVictoryMainMenuButton.onClick.AddListener(OnBossVictoryMainMenuClicked);
         }
     }
 
@@ -83,6 +97,7 @@ public class UnitHUDManager : MonoBehaviour
                 turnPhaseText.text = "ФАЗА РАССТАНОВКИ";
                 turnPhaseText.color = new Color(0.3f, 0.75f, 1f);
             }
+            UpdateStatsDisplay();
             return;
         }
 
@@ -103,6 +118,7 @@ public class UnitHUDManager : MonoBehaviour
                 turnPhaseText.color = new Color(0.95f, 0.3f, 0.2f);
             }
         }
+        UpdateStatsDisplay();
     }
 
     public void ShowUnitHUD(Unit unit)
@@ -149,11 +165,13 @@ public class UnitHUDManager : MonoBehaviour
         if (armorText != null) armorText.text = $"Armor: {stats.currentArmor}";
         if (apText != null) apText.text = $"AP: {stats.currentAp} / {stats.ActionPoints.Value}";
 
+        bool isDeployment = TurnManager.Instance != null && TurnManager.Instance.currentState == GameTurnState.Deployment;
         foreach (var entry in spawnedButtons)
         {
             if (entry.button != null && entry.ability != null)
             {
-                entry.button.interactable = stats.currentAp >= entry.ability.apCost;
+                bool canAfford = !isDeployment && (stats.currentAp >= entry.ability.apCost);
+                ApplyAbilityButtonState(entry.button, entry.label, entry.icon, entry.ability, canAfford);
             }
         }
     }
@@ -162,35 +180,126 @@ public class UnitHUDManager : MonoBehaviour
     {
         ClearAbilityButtons();
         if (unit.blueprint.classData == null || unit.blueprint.classData.classAbilities == null) return;
+        bool isDeployment = TurnManager.Instance != null && TurnManager.Instance.currentState == GameTurnState.Deployment;
+
         foreach (var ability in unit.blueprint.classData.classAbilities)
         {
             if (abilityButtonPrefab != null && abilityButtonsContainer != null)
             {
                 GameObject btnObj = Instantiate(abilityButtonPrefab, abilityButtonsContainer);
+                bool hasIcon = ability.icon != null;
+                Image iconImg = ConfigureAbilityIcon(btnObj, ability);
+
+                // Настраиваем текстовую плашку с названием способности и стоимостью ОД
                 TextMeshProUGUI btnText = btnObj.GetComponentInChildren<TextMeshProUGUI>();
                 if (btnText != null)
                 {
-                    bool canAfford = unit.runtimeStats.currentAp >= ability.apCost;
-                    string apColor = canAfford ? "#FFD54F" : "#EF5350";
-                    btnText.text = $"{ability.abilityName}  [ <color={apColor}>{ability.apCost} AP</color> ]";
+                    RectTransform textRt = btnText.GetComponent<RectTransform>();
+                    textRt.anchorMin = hasIcon ? new Vector2(0.04f, 0.02f) : new Vector2(0.04f, 0.04f);
+                    textRt.anchorMax = hasIcon ? new Vector2(0.96f, 0.34f) : new Vector2(0.96f, 0.96f);
+                    textRt.offsetMin = Vector2.zero;
+                    textRt.offsetMax = Vector2.zero;
+                    btnText.alignment = TextAlignmentOptions.Center;
+                    btnText.enableAutoSizing = hasIcon;
+                    btnText.fontSizeMin = 8f;
+                    btnText.fontSizeMax = 11f;
+                    if (!hasIcon) btnText.fontSize = 12f;
+                    btnText.fontStyle = FontStyles.Bold;
+                    btnText.textWrappingMode = TextWrappingModes.Normal;
                 }
+
+                // Всплывающая подсказка с подробной информацией при наведении
+                AbilityTooltipTrigger tooltipTrigger = btnObj.GetComponent<AbilityTooltipTrigger>();
+                if (tooltipTrigger == null) tooltipTrigger = btnObj.AddComponent<AbilityTooltipTrigger>();
+                tooltipTrigger.ability = ability;
+
+                // Звук выбора способности при клике
+                UIButtonSound btnSound = btnObj.GetComponent<UIButtonSound>();
+                if (btnSound == null) btnSound = btnObj.AddComponent<UIButtonSound>();
+                btnSound.soundType = ButtonSoundType.Ability;
+
                 Button btn = btnObj.GetComponent<Button>();
                 if (btn != null)
                 {
                     AbilityData capturedAbility = ability;
-                    btn.interactable = unit.runtimeStats.currentAp >= ability.apCost;
+                    bool canAfford = !isDeployment && (unit.runtimeStats.currentAp >= ability.apCost);
+                    ApplyAbilityButtonState(btn, btnText, iconImg, capturedAbility, canAfford);
                     btn.onClick.AddListener(() =>
                     {
                         UnitSelectionController.Instance.SelectAbility(capturedAbility);
                     });
-                    spawnedButtons.Add(new AbilityButtonEntry { button = btn, ability = capturedAbility });
+                    spawnedButtons.Add(new AbilityButtonEntry
+                    {
+                        button = btn,
+                        ability = capturedAbility,
+                        label = btnText,
+                        icon = iconImg
+                    });
                 }
             }
         }
     }
 
+    private Image ConfigureAbilityIcon(GameObject btnObj, AbilityData ability)
+    {
+        Transform existingIcon = btnObj.transform.Find("Icon");
+        if (ability.icon == null)
+        {
+            if (existingIcon != null) existingIcon.gameObject.SetActive(false);
+            return null;
+        }
+
+        GameObject iconGo;
+        if (existingIcon != null)
+        {
+            iconGo = existingIcon.gameObject;
+            iconGo.SetActive(true);
+        }
+        else
+        {
+            iconGo = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            iconGo.transform.SetParent(btnObj.transform, false);
+        }
+
+        RectTransform iconRt = iconGo.GetComponent<RectTransform>();
+        iconRt.anchorMin = new Vector2(0.18f, 0.36f);
+        iconRt.anchorMax = new Vector2(0.82f, 0.94f);
+        iconRt.offsetMin = Vector2.zero;
+        iconRt.offsetMax = Vector2.zero;
+
+        Image iconImg = iconGo.GetComponent<Image>();
+        if (iconImg == null) iconImg = iconGo.AddComponent<Image>();
+        iconImg.sprite = ability.icon;
+        iconImg.preserveAspect = true;
+        iconImg.raycastTarget = false;
+        iconImg.color = Color.white;
+        return iconImg;
+    }
+
+    private void ApplyAbilityButtonState(Button btn, TextMeshProUGUI label, Image icon, AbilityData ability, bool canAfford)
+    {
+        if (btn != null)
+            btn.interactable = canAfford;
+
+        if (label != null && ability != null)
+        {
+            string apColor = canAfford ? "#8D5B00" : "#C62828";
+            label.text = ability.icon != null
+                ? $"{ability.abilityName}\n<size=9><color={apColor}>({ability.apCost} AP)</color></size>"
+                : $"{ability.abilityName}\n<size=10><color={apColor}>({ability.apCost} AP)</color></size>";
+        }
+
+        if (icon != null)
+            icon.color = canAfford ? Color.white : new Color(0.55f, 0.55f, 0.55f, 0.85f);
+    }
+
     private void ClearAbilityButtons()
     {
+        if (AbilityTooltip.Instance != null)
+        {
+            AbilityTooltip.Instance.Hide();
+        }
+
         foreach (var entry in spawnedButtons)
         {
             if (entry.button != null) Destroy(entry.button.gameObject);
@@ -208,6 +317,20 @@ public class UnitHUDManager : MonoBehaviour
             {
                 victoryScoreText.text = $"Битва выиграна!\nЗаработано очков душ: +{scoreEarned}";
             }
+        }
+    }
+
+    public void ShowBossVictoryScreen()
+    {
+        HideHUD();
+        if (bossVictoryPanel != null)
+        {
+            bossVictoryPanel.SetActive(true);
+            bossVictoryPanel.transform.SetAsLastSibling();
+        }
+        else if (victoryPanel != null)
+        {
+            victoryPanel.SetActive(true);
         }
     }
 
@@ -230,6 +353,20 @@ public class UnitHUDManager : MonoBehaviour
         else
         {
             Debug.LogWarning("GlobalMapScene не найдена в Build Settings!");
+        }
+    }
+
+    private void OnBossVictoryMainMenuClicked()
+    {
+        Time.timeScale = 1f;
+        RunManager.ResetRun();
+        if (Application.CanStreamedLevelBeLoaded("MainMenu"))
+        {
+            SceneManager.LoadScene("MainMenu");
+        }
+        else
+        {
+            SceneManager.LoadScene(0);
         }
     }
 

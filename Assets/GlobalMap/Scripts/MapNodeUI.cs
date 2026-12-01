@@ -9,6 +9,8 @@ public class MapNodeUI : MonoBehaviour
     public Button button;
     public Image iconImage;
     public TextMeshProUGUI typeText;
+    [Tooltip("Материал обесцвечивания для недоступных и посещённых узлов")]
+    public Material grayscaleMaterial;
 
     [Header("Иконки типов узлов")]
     public Sprite battleIcon;
@@ -26,6 +28,8 @@ public class MapNodeUI : MonoBehaviour
 
     [System.NonSerialized]
     private MapNode nodeData;
+    [System.NonSerialized]
+    private Material runtimeGrayscaleFallback;
 
     private void Awake()
     {
@@ -33,6 +37,16 @@ public class MapNodeUI : MonoBehaviour
             button = GetComponent<Button>();
         if (iconImage == null)
             iconImage = GetComponent<Image>();
+        EnsureOpaqueDisabledButtonColor();
+    }
+
+    private void OnDestroy()
+    {
+        if (runtimeGrayscaleFallback != null)
+        {
+            Destroy(runtimeGrayscaleFallback);
+            runtimeGrayscaleFallback = null;
+        }
     }
 
     public void Setup(MapNode node)
@@ -43,6 +57,7 @@ public class MapNodeUI : MonoBehaviour
             button = GetComponent<Button>();
         if (iconImage == null)
             iconImage = GetComponent<Image>();
+        EnsureOpaqueDisabledButtonColor();
 
         Sprite targetSprite = null;
         switch (node.nodeType)
@@ -73,38 +88,79 @@ public class MapNodeUI : MonoBehaviour
         }
 
         bool isCurrent = (RunManager.CurrentNode == node && !node.isVisited);
-        button.interactable = node.isAvailable && !node.isVisited;
+        if (button != null)
+            button.interactable = node.isAvailable && !node.isVisited;
 
         if (iconImage != null)
         {
+            Material grayMat = ResolveGrayscaleMaterial();
             if (isCurrent)
             {
+                iconImage.material = null;
                 iconImage.color = new Color(0.3f, 1f, 0.5f, 1f);
                 transform.localScale = Vector3.one * 1.25f;
-            } else if (node.isVisited)
+            }
+            else if (node.isVisited)
             {
-                iconImage.color = new Color(0.35f, 0.35f, 0.35f, 0.5f);
+                iconImage.material = grayMat;
+                iconImage.color = new Color(0.35f, 0.35f, 0.35f, 1f);
                 transform.localScale = Vector3.one;
             }
-            else if(node.isAvailable)
+            else if (node.isAvailable)
             {
+                iconImage.material = null;
                 iconImage.color = Color.white;
                 transform.localScale = Vector3.one;
             }
             else
             {
-                iconImage.color = new Color(0.72f, 0.72f, 0.78f, 0.85f);
+                iconImage.material = grayMat;
+                iconImage.color = new Color(0.6f, 0.6f, 0.6f, 1f);
                 transform.localScale = Vector3.one;
             }
         }
 
-        button.onClick.RemoveAllListeners();
-        button.onClick.AddListener(OnNodeClicked);
+        if (button != null)
+        {
+            UIButtonSound btnSound = button.GetComponent<UIButtonSound>();
+            if (btnSound == null) btnSound = button.gameObject.AddComponent<UIButtonSound>();
+            btnSound.soundType = ButtonSoundType.None; // Звук выбора узла воспроизводится в OnNodeClicked
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(OnNodeClicked);
+        }
+    }
+
+    private void EnsureOpaqueDisabledButtonColor()
+    {
+        if (button == null) return;
+        ColorBlock colors = button.colors;
+        if (colors.disabledColor != Color.white)
+        {
+            colors.disabledColor = Color.white;
+            button.colors = colors;
+        }
+    }
+
+    private Material ResolveGrayscaleMaterial()
+    {
+        if (grayscaleMaterial != null) return grayscaleMaterial;
+        if (runtimeGrayscaleFallback == null)
+        {
+            Shader shader = Shader.Find("Custom/UI_Grayscale");
+            if (shader != null)
+                runtimeGrayscaleFallback = new Material(shader);
+        }
+        return runtimeGrayscaleFallback;
     }
 
     private void OnNodeClicked()
     {
         if (nodeData == null || !nodeData.isAvailable || nodeData.isVisited) return;
+
+        if (GameAudioManager.Instance != null)
+        {
+            GameAudioManager.Instance.PlayNodeSelect();
+        }
 
         RunManager.CurrentNode = nodeData;
 
@@ -132,8 +188,9 @@ public class MapNodeUI : MonoBehaviour
         }
         if (nodeData.nodeType == NodeType.Battle || nodeData.nodeType == NodeType.Boss)
         {
-            // ВРЕМЕННЫЙ ПРОПУСК ДЛЯ ТЕСТОВ
-            if (skipBattleNodes)
+            // ВРЕМЕННЫЙ ПРОПУСК ДЛЯ ТЕСТОВ (узел Босса не пропускается)
+            bool skipViaGlobal = GlobalMapView.Instance != null && GlobalMapView.Instance.skipBattleNodesExceptBoss;
+            if ((skipBattleNodes || skipViaGlobal) && nodeData.nodeType != NodeType.Boss)
             {
                 Debug.Log($"[MapNodeUI] Битва {nodeData.nodeType} пропущена (Debug). Узел засчитан!");
                 RunManager.Points += 15;

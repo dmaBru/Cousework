@@ -7,6 +7,8 @@ public class LifeDrainAbility : AbilityData
     [Tooltip("Доля нанесенного урона, возвращаемая в виде здоровья")]
     [Range(0f, 1f)]
     public float healFraction = 0.5f;
+    [Tooltip("Префаб летящего потока жизненной силы от цели к некроманту")]
+    public GameObject drainStreamPrefab;
 
     public override bool targetsGround => false;
 
@@ -39,7 +41,10 @@ public class LifeDrainAbility : AbilityData
 
         Debug.Log($"[LifeDrain] {user.blueprint.unitName} применяет 'Высасывание жизни' на {target.blueprint.unitName}! Урон: {rawDamage:F1}");
 
-        target.TakeDamage(rawDamage, pierceArmor: true);
+        BattleAudioManager.Instance?.PlayExhaustionMagicSound();
+        SpawnVfx(vfxPrefab, target.transform.position + Vector3.up * 0.9f);
+        AbilityStreamVfx.Launch(drainStreamPrefab, target.transform.position + Vector3.up * 0.85f, target, user, 0.42f);
+        target.TakeDamage(rawDamage, pierceArmor: true, playHitSound: false);
 
         int userMaxHp = Mathf.RoundToInt(user.runtimeStats.MaxHP.Value);
         if (user.runtimeStats.currentHp < userMaxHp)

@@ -13,6 +13,9 @@ public class PrayAbility : AbilityData
 
     public override void Execute(Unit user, Unit target)
     {
+        if (user == null) return;
+        BattleAudioManager.Instance?.PlayHealSound();
+        SpawnVfx(vfxPrefab, user.transform.position);
         Debug.Log($"{user.blueprint.unitName} возносит молитву!");
         int maxHp = Mathf.RoundToInt(user.runtimeStats.MaxHP.Value);
         int healAmount = Mathf.Max(1, Mathf.RoundToInt(maxHp * valueMultiplier));

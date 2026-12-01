@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Class_BossSwordsman
   m_EditorClassIdentifier: Assembly-CSharp::ClassData
   classType: 1
-  className: "\u0420\u044B\u0446\u0430\u0440\u044C-\u041A\u043E\u043C\u0430\u043D\u0434\u043E\u0440"
+  className: "\u0420\u044B\u0446\u0430\u0440\u044C-\u041A\u043E\u043C\u0430\u043D\u0434\u0438\u0440"
   baseHp: 25
   baseArmor: 12
   baseAP: 12

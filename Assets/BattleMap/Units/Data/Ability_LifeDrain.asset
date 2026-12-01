@@ -14,7 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LifeDrainAbility
   abilityName: "\u0412\u044B\u0441\u0430\u0441\u044B\u0432\u0430\u043D\u0438\u0435
     \u0436\u0438\u0437\u043D\u0438"
+  icon: {fileID: 21300000, guid: 026cab6c8c2340b44ba0bcd27814ccde, type: 3}
+  description: "\u0422\u0435\u043C\u043D\u044B\u0439 \u0440\u0438\u0442\u0443\u0430\u043B
+    \u0432\u044B\u0441\u0430\u0441\u044B\u0432\u0430\u043D\u0438\u044F \u0436\u0438\u0437\u043D\u0435\u043D\u043D\u044B\u0445
+    \u0441\u0438\u043B: \u043D\u0430\u043D\u043E\u0441\u0438\u0442 \u0443\u0440\u043E\u043D
+    \u0438 \u0438\u0441\u0446\u0435\u043B\u044F\u0435\u0442 \u0437\u0430\u043A\u043B\u0438\u043D\u0430\u0442\u0435\u043B\u044F."
   apCost: 4
   range: 3
   valueMultiplier: 1
+  vfxPrefab: {fileID: 3227308988905410183, guid: bf008dbaa1833aa4ba1d97da86b4eff7, type: 3}
+  vfxDuration: 2.4
   healFraction: 0.5
+  drainStreamPrefab: {fileID: 8715800864753490411, guid: 676ce44db56a4c447a1addd842a5e581, type: 3}

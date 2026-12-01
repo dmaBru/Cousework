@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af3699569c7e9b047b112aeb54538b5f, type: 3}
   m_Name: Boss_Swordsman
   m_EditorClassIdentifier: Assembly-CSharp::UnitBlueprint
-  unitName: "\u0420\u044B\u0446\u0430\u0440\u044C-\u041A\u043E\u043C\u0430\u043D\u0434\u043E\u0440"
+  unitName: "\u0420\u044B\u0446\u0430\u0440\u044C-\u041A\u043E\u043C\u0430\u043D\u0434\u0438\u0440"
   raceData: {fileID: 11400000, guid: 9d48c2a279df5d144af2b7d3bf61a1a2, type: 2}
   classData: {fileID: 11400000, guid: 32779ef4fe0e0a64889fb76011e4f096, type: 2}
   tierData: {fileID: 11400000, guid: 6ce9ed3441090d44cb474758a26a7aaf, type: 2}
   icon: {fileID: 0}
+  isBoss: 1

@@ -6,6 +6,7 @@ public class ShieldWallAbilitiy : AbilityData
 {
     public override void Execute(Unit user, Unit target)
     {
+        BattleAudioManager.Instance?.PlayShieldWallSound();
         Debug.Log($"{user.blueprint.unitName} использует Стена щитов!");
 
         float evasionBonus = valueMultiplier * 20f;

@@ -5,14 +5,33 @@ public abstract class AbilityData : ScriptableObject
 {
     [Header("Настройки способности")]
     public string abilityName;
+    [Tooltip("Иконка способности для отображения на кнопке")]
+    public Sprite icon;
+    [Tooltip("Краткое описание способности для всплывающей подсказки")]
+    [TextArea(2, 4)]
+    public string description;
     public int apCost = 4;
     public int range = 1;
     public float valueMultiplier = 1.0f;
+
+    [Header("Визуальные эффекты")]
+    [Tooltip("Префаб эффекта частиц при срабатывании способности")]
+    public GameObject vfxPrefab;
+    [Tooltip("Через сколько секунд удалить созданный эффект")]
+    public float vfxDuration = 2.5f;
 
     public virtual bool targetsGround => false;
     public virtual bool targetsCorpse => false;
 
     public abstract void Execute(Unit user, Unit target);
+
+    protected GameObject SpawnVfx(GameObject prefab, Vector3 worldPosition)
+    {
+        if (!Application.isPlaying || prefab == null) return null;
+        GameObject vfx = Object.Instantiate(prefab, worldPosition, Quaternion.identity);
+        Object.Destroy(vfx, Mathf.Max(0.5f, vfxDuration));
+        return vfx;
+    }
 
     public virtual void ExecuteOnCell(Unit user, Vector2Int targetCell, MapGenerator mapGenerator)
     {

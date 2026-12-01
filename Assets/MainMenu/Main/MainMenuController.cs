@@ -24,14 +24,17 @@ public class MainMenuController : MonoBehaviour
         }
         if (volumeSlider != null)
         {
-            volumeSlider.value = AudioListener.volume;
-            volumeSlider.onValueChanged.AddListener(SetVolume);
+            volumeSlider.SetValueWithoutNotify(GameAudioManager.Instance.MasterVolume);
+            volumeSlider.onValueChanged.AddListener((val) => SetVolume(val));
         }
         if (fullscreenToggle != null)
         {
-            fullscreenToggle.isOn = Screen.fullScreen;
+            fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
             fullscreenToggle.onValueChanged.AddListener(SetFullscreen);
         }
+
+        // Автоматически добавляем звук клика ко всем кнопкам и переключателям на сцене (включая Canvas и закрытые окна)
+        GameAudioManager.Instance.RefreshSceneButtonSounds();
     }
 
     public void OnNewGameClicked()
@@ -74,7 +77,7 @@ public class MainMenuController : MonoBehaviour
 
     public void SetVolume(float value)
     {
-        AudioListener.volume = value;
+        GameAudioManager.Instance.SetVolume(value, playPreview: true);
     }
 
     public void SetFullscreen(bool isFullscreen)

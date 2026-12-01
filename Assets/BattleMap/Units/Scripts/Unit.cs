@@ -26,6 +26,13 @@ public class Unit : MonoBehaviour
     public float jumpHeight = 0.6f;
     public float verticalOffset = 0f;
 
+    [Header("Зона покрытия (перехват при отступлении)")]
+    [Range(0f, 1f)]
+    [Tooltip("Шанс перехвата при попытке противника отступить из ближнего контакта")]
+    public float zoneOfControlInterceptChance = 0.80f;
+    [HideInInspector]
+    public bool isPinnedThisTurn = false;
+
     [Header("Состояние смерти")]
     public bool isDead = false;
 
@@ -63,9 +70,24 @@ public class Unit : MonoBehaviour
         }
     }
 
+    public bool IsBoss()
+    {
+        if (blueprint == null) return false;
+        if (blueprint.isBoss) return true;
+        if (blueprint.name.IndexOf("Boss", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (!string.IsNullOrEmpty(blueprint.unitName) &&
+            (blueprint.unitName.IndexOf("Командир", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+             blueprint.unitName.IndexOf("Командор", System.StringComparison.OrdinalIgnoreCase) >= 0))
+            return true;
+        if (blueprint.classData != null && blueprint.classData.name.IndexOf("Boss", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        return false;
+    }
+
     public void CreateTeamRing()
     {
         if (teamRingObj != null) Destroy(teamRingObj);
+
+        bool isBossEnemy = team == UnitTeam.Enemy && IsBoss();
 
         teamRingObj = new GameObject("TeamRing");
         teamRingObj.transform.SetParent(transform, false);
@@ -74,15 +96,17 @@ public class Unit : MonoBehaviour
         LineRenderer lr = teamRingObj.AddComponent<LineRenderer>();
         lr.useWorldSpace = false;
         lr.loop = true;
-        lr.positionCount = 32;
-        lr.startWidth = 0.07f;
-        lr.endWidth = 0.07f;
+        int segments = isBossEnemy ? 40 : 32;
+        lr.positionCount = segments;
+        float width = isBossEnemy ? 0.12f : 0.07f;
+        lr.startWidth = width;
+        lr.endWidth = width;
 
-        float radius = 0.6f;
-        Vector3[] points = new Vector3[32];
-        for (int i = 0; i < 32; i++)
+        float radius = isBossEnemy ? 0.92f : 0.6f;
+        Vector3[] points = new Vector3[segments];
+        for (int i = 0; i < segments; i++)
         {
-            float angle = i * Mathf.PI * 2f / 32;
+            float angle = i * Mathf.PI * 2f / segments;
             points[i] = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
         }
         lr.SetPositions(points);
@@ -91,9 +115,19 @@ public class Unit : MonoBehaviour
         if (s == null) s = Shader.Find("Sprites/Default");
         Material mat = new Material(s);
 
-        Color ringColor = (team == UnitTeam.Player) 
-            ? new Color(0.15f, 0.95f, 0.45f, 0.85f)   // Изумрудно-зеленый (Союзник)
-            : new Color(1f, 0.22f, 0.22f, 0.85f);     // Алый (Враг)
+        Color ringColor;
+        if (team == UnitTeam.Player)
+        {
+            ringColor = new Color(0.15f, 0.95f, 0.45f, 0.85f);   // Изумрудно-зеленый (Союзник)
+        }
+        else if (isBossEnemy)
+        {
+            ringColor = new Color(0.72f, 0.2f, 1f, 0.95f);       // Насыщенный фиолетовый (Босс)
+        }
+        else
+        {
+            ringColor = new Color(1f, 0.22f, 0.22f, 0.85f);      // Алый (Обычный враг)
+        }
 
         mat.color = ringColor;
         lr.material = mat;
@@ -125,6 +159,7 @@ public class Unit : MonoBehaviour
         if (isDead) return;
         runtimeStats.currentAp = (int)runtimeStats.ActionPoints.Value;
         runtimeStats.Evasion.RemoveModifierFromSource("ShieldWall");
+        isPinnedThisTurn = false;
     }
 
     #region Получение урона, обработка промаха, исцеление и здоровье
@@ -141,14 +176,33 @@ public class Unit : MonoBehaviour
         }
     }
 
-    public void ShowMiss()
+    public void ShowMiss(Unit attacker = null)
     {
         DamagePopup.CreateText(transform.position, "ПРОМАХ!", new Color(0.85f, 0.9f, 1f, 1f));
+
+        bool isNecromancer = attacker != null && (
+            (attacker.blueprint != null && attacker.blueprint.classData != null && attacker.blueprint.classData.classType == UnitClass.Necromancer) ||
+            (attacker.blueprint != null && attacker.blueprint.unitName.IndexOf("некромант", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        );
+
+        if (isNecromancer)
+        {
+            BattleAudioManager.Instance?.PlayExhaustionMagicSound();
+        }
+        else
+        {
+            BattleAudioManager.Instance?.PlayMissSound();
+        }
     }
 
-    public void TakeDamage(float rawDamage, bool pierceArmor = true)
+    public void TakeDamage(float rawDamage, bool pierceArmor = true, bool playHitSound = true)
     {
         if (isDead) return;
+
+        if (playHitSound)
+        {
+            BattleAudioManager.Instance?.PlayHitSound();
+        }
 
         int prevHp = runtimeStats.currentHp;
         int prevArmor = runtimeStats.currentArmor;
@@ -246,7 +300,7 @@ public class Unit : MonoBehaviour
         costMap = new Dictionary<Vector2Int, int>();
         Dictionary<Vector2Int, Vector2Int> cameFrom = new Dictionary<Vector2Int, Vector2Int>();
 
-        if (isDead) return cameFrom;
+        if (isDead || isPinnedThisTurn) return cameFrom;
 
         Queue<Vector2Int> frontier = new Queue<Vector2Int>();
 
@@ -310,8 +364,114 @@ public class Unit : MonoBehaviour
 
     public void MoveTo(List<Vector2Int> path)
     {
-        if(isDead || isMoving || path == null || path.Count == 0) return;
+        if (isDead || isMoving || isPinnedThisTurn || path == null || path.Count == 0) return;
+        isMoving = true;
         StartCoroutine(FolowPathCoroutine(path));
+    }
+
+    public bool IsMeleeUnit()
+    {
+        if (isDead || blueprint == null || blueprint.classData == null) return false;
+        UnitClass uc = blueprint.classData.classType;
+        if (uc == UnitClass.Swordsman || uc == UnitClass.Spearman) return true;
+
+        if (uc != UnitClass.Archer && uc != UnitClass.Necromancer && blueprint.classData.classAbilities != null)
+        {
+            foreach (var ab in blueprint.classData.classAbilities)
+            {
+                if (ab != null && ab.range == 1 && !ab.targetsGround && !ab.targetsCorpse)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private AbilityData GetMeleeOpportunityAbility()
+    {
+        if (blueprint == null || blueprint.classData == null || blueprint.classData.classAbilities == null)
+            return null;
+
+        AbilityData best = null;
+        foreach (var ab in blueprint.classData.classAbilities)
+        {
+            if (ab != null && ab.range == 1 && !ab.targetsGround && !ab.targetsCorpse)
+            {
+                if (best == null || ab.valueMultiplier > best.valueMultiplier)
+                {
+                    best = ab;
+                }
+            }
+        }
+        return best;
+    }
+
+    private int GetHexDistance(Vector2Int a, Vector2Int b)
+    {
+        return Mathf.Max(
+            Mathf.Abs(a.x - b.x),
+            Mathf.Abs(a.y - b.y),
+            Mathf.Abs((a.x + a.y) - (b.x + b.y))
+        );
+    }
+
+    public IEnumerator ExecuteOpportunityStrikeCoroutine(Unit target, System.Action<bool> onResult)
+    {
+        if (isDead || target == null || target.isDead)
+        {
+            isAttacking = false;
+            onResult?.Invoke(false);
+            yield break;
+        }
+
+        isAttacking = true;
+        DamagePopup.CreateText(transform.position, "ПЕРЕХВАТ", new Color(1f, 0.55f, 0.1f, 1f), 5.5f);
+
+        yield return StartCoroutine(RotateTowardsCoroutine(target.transform.position, 0.2f));
+
+        float windup = 0.35f;
+        float recover = 0.35f;
+        if (HasAnimator())
+        {
+            PlayAnimation("Attack");
+            float clipLen = GetAnimationLength("Attack", 0.9f);
+            windup = clipLen * 0.4f;
+            recover = clipLen * 0.5f;
+        }
+
+        yield return new WaitForSeconds(windup);
+
+        if (isDead || target == null || target.isDead)
+        {
+            isAttacking = false;
+            onResult?.Invoke(false);
+            yield break;
+        }
+
+        int hitChance = Mathf.Clamp((int)(runtimeStats.Accuracy.Value - target.runtimeStats.Evasion.Value), 10, 95);
+        int roll = Random.Range(0, 100);
+        bool hit = (roll <= hitChance);
+
+        if (!hit)
+        {
+            target.ShowMiss(this);
+            Debug.Log($"[Зона покрытия] {blueprint.unitName} попытался перехватить {target.blueprint.unitName}, но ПРОМАХНУЛСЯ (Шанс: {hitChance}%, Бросок: {roll}). Отступление удалось!");
+        }
+        else
+        {
+            AbilityData meleeAb = GetMeleeOpportunityAbility();
+            float mult = meleeAb != null ? meleeAb.valueMultiplier : 1.0f;
+            float rawDamage = Random.Range(runtimeStats.MinDamage.Value, runtimeStats.MaxDamage.Value + 1) * mult;
+            target.TakeDamage(rawDamage, pierceArmor: true, playHitSound: true);
+            if (!target.isDead)
+            {
+                DamagePopup.CreateText(target.transform.position + Vector3.up * 0.55f, "ОСТАНОВЛЕН!", new Color(1f, 0.3f, 0.25f, 1f), 5.2f);
+            }
+            Debug.Log($"[Зона покрытия] {blueprint.unitName} перехватил {target.blueprint.unitName} и остановил отступление! Урон: {rawDamage:F1}");
+        }
+
+        yield return new WaitForSeconds(recover);
+        isAttacking = false;
+        onResult?.Invoke(hit);
     }
 
     private IEnumerator FolowPathCoroutine(List<Vector2Int> path)
@@ -320,6 +480,68 @@ public class Unit : MonoBehaviour
 
         foreach(Vector2Int targetCoords in path)
         {
+            if (isDead)
+            {
+                isMoving = false;
+                yield break;
+            }
+
+            // Проверка зоны покрытия при попытке отойти от врага ближнего боя (дистанция 1 -> > 1)
+            Unit[] allUnits = FindObjectsByType<Unit>(FindObjectsSortMode.None);
+
+            int myHeight = mapGenerator != null ? mapGenerator.GetCell(gridPosition).heightLevel : 0;
+            foreach (Unit other in allUnits)
+            {
+                if (other == null || other == this || other.isDead || other.team == team) continue;
+                if (!other.IsMeleeUnit()) continue;
+
+                int distNow = GetHexDistance(gridPosition, other.gridPosition);
+                int distNext = GetHexDistance(targetCoords, other.gridPosition);
+                if (distNow == 1 && distNext > 1)
+                {
+                    int otherHeight = mapGenerator != null ? mapGenerator.GetCell(other.gridPosition).heightLevel : 0;
+                    if (Mathf.Abs(myHeight - otherHeight) > 1) continue;
+
+                    float interceptRoll = Random.value;
+                    if (interceptRoll <= other.zoneOfControlInterceptChance)
+                    {
+                        bool strikeFinished = false;
+                        bool wasHit = false;
+                        other.StartCoroutine(other.ExecuteOpportunityStrikeCoroutine(this, result =>
+                        {
+                            wasHit = result;
+                            strikeFinished = true;
+                        }));
+
+                        while (!strikeFinished && other != null && !other.isDead && !isDead)
+                        {
+                            yield return null;
+                        }
+
+                        if (other != null && other.isAttacking && (!strikeFinished || other.isDead))
+                        {
+                            other.isAttacking = false;
+                        }
+
+                        if (wasHit || isDead)
+                        {
+                            isPinnedThisTurn = true;
+                            isMoving = false;
+                            yield break;
+                        }
+                        else
+                        {
+                            // Промах перехватчика — юниту удаётся сбежать
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        Debug.Log($"[Зона покрытия] {other.blueprint.unitName} не успел перехватить {blueprint.unitName} при отступлении (Шанс: {Mathf.RoundToInt(other.zoneOfControlInterceptChance * 100)}%, Бросок: {Mathf.RoundToInt(interceptRoll * 100)}%).");
+                    }
+                }
+            }
+
             MapGenerator.CellData currentCell = mapGenerator.GetCell(gridPosition);
             MapGenerator.CellData nextCell = mapGenerator.GetCell(targetCoords);
 
@@ -559,6 +781,7 @@ public class Unit : MonoBehaviour
     private IEnumerator ExecuteArcherShotRoutine(Vector3 targetPos, System.Action onImpact)
     {
         PlayAnimation("Attack");
+        BattleAudioManager.Instance?.PlayPulledTitiva();
 
         // Ждем момент спуска тетивы (кадр 70 при 24fps = 2.917с)
         yield return new WaitForSeconds(2.917f);
@@ -569,6 +792,9 @@ public class Unit : MonoBehaviour
         // Скрываем стрелу в руке / луке
         Renderer handArrow = GetHandArrowRenderer();
         if (handArrow != null) handArrow.enabled = false;
+
+        // Звук выстрела стрелы
+        BattleAudioManager.Instance?.PlayArrowShot();
 
         // Точка вылета стрелы (тетива лука или позиция перед лучником)
         Transform bowstring = GetBowstringTransform();
@@ -752,6 +978,7 @@ public class Unit : MonoBehaviour
 
         // Способность использует ВСЮ AP некроманта
         runtimeStats.currentAp = 0;
+        BattleAudioManager.Instance?.PlayResurrectionSound();
 
         string animTrigger = GetAbilityAnimationTrigger(ability);
         if (HasAnimator() && !string.IsNullOrEmpty(animTrigger))
@@ -798,6 +1025,8 @@ public class Unit : MonoBehaviour
 
     private void OnDisable()
     {
+        isAttacking = false;
+        isMoving = false;
         if (unitAnimator != null) unitAnimator.speed = 1f;
         Renderer handArrow = GetHandArrowRenderer();
         if (handArrow != null) handArrow.enabled = true;

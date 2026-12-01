@@ -30,7 +30,76 @@ public class GlobalMapView : MonoBehaviour
         else Destroy(gameObject);
     }
 
+    [Header("Тестирование")]
+    [Tooltip("Если включено, клик по обычному узлу битвы сразу засчитывает победу (Босс не пропускается)")]
+    public bool skipBattleNodesExceptBoss = false;
+
     #region Тестовая для скипа битв
+
+    public void ToggleSkipBattleNodesExceptBoss()
+    {
+        skipBattleNodesExceptBoss = !skipBattleNodesExceptBoss;
+        Debug.Log($"[GlobalMapView] Пропуск узлов битвы (кроме Босса): {(skipBattleNodesExceptBoss ? "ВКЛЮЧЕН" : "ВЫКЛЮЧЕН")}");
+    }
+
+    [ContextMenu("Пропустить все узлы битвы до Босса (сейчас)")]
+    public void SkipAllBattleNodesToBoss()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("[GlobalMapView] Мгновенный пропуск узлов работает только в Play Mode.");
+            return;
+        }
+
+        var layers = RunManager.CurrentMapLayers;
+        if (layers == null || layers.Count == 0) return;
+
+        int bossLayerIdx = layers.Count - 1;
+        int skippedBattles = 0;
+
+        for (int step = 0; step < layers.Count; step++)
+        {
+            MapNode candidate = null;
+            for (int l = 0; l < bossLayerIdx; l++)
+            {
+                MapNode fallback = null;
+                foreach (var node in layers[l])
+                {
+                    if (node == null || !node.isAvailable || node.isVisited) continue;
+                    if (node.nodeType == NodeType.Battle)
+                    {
+                        candidate = node;
+                        break;
+                    }
+                    if (fallback == null) fallback = node;
+                }
+                if (candidate != null) break;
+                if (fallback != null)
+                {
+                    candidate = fallback;
+                    break;
+                }
+            }
+
+            if (candidate == null) break;
+
+            RunManager.CurrentNode = candidate;
+            if (candidate.nodeType == NodeType.Battle)
+            {
+                RunManager.Points += 15;
+                skippedBattles++;
+            }
+            RunManager.CompleteCurrentNode();
+        }
+
+        RefreshNodeVisuals();
+        if (scrollRect != null)
+        {
+            Canvas.ForceUpdateCanvases();
+            scrollRect.verticalNormalizedPosition = 1f;
+        }
+        Debug.Log($"[GlobalMapView] Узлы до Босса пропущены (битв: {skippedBattles}). Узел Босса открыт для боя!");
+    }
 
     public void RefreshNodeVisuals()
     {

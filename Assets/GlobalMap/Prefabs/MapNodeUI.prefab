@@ -103,7 +103,7 @@ MonoBehaviour:
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_DisabledColor: {r: 1, g: 1, b: 1, a: 1}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
   m_SpriteState:
@@ -137,6 +137,7 @@ MonoBehaviour:
   button: {fileID: 3110916520889615440}
   iconImage: {fileID: 1811585164280922387}
   typeText: {fileID: 6741094107580859383}
+  grayscaleMaterial: {fileID: 2100000, guid: 7ab45a1cf85412c42ae56e39fb09150c, type: 2}
   battleIcon: {fileID: 21300000, guid: 0471b3e343914b578006b4e0ece49a92, type: 3}
   eventIcon: {fileID: 21300000, guid: 80ed5186395548c398f3374992f1a846, type: 3}
   merchantIcon: {fileID: 21300000, guid: 12e583de736544d8a41a00f6da4dc802, type: 3}

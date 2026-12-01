@@ -21,7 +21,7 @@ public class AimedShotAbility : AbilityData
         int roll = Random.Range(0, 100);
         if (roll > hitChance)
         {
-            target.ShowMiss();
+            target.ShowMiss(user);
             Debug.Log($"Промах при прицельном выстреле! (Шанс: {hitChance}%, Выпало: {roll})");
             return;
         }

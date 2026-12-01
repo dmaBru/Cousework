@@ -13,9 +13,17 @@ MonoBehaviour:
   m_Name: Ability_BossCommanderHeal
   m_EditorClassIdentifier: Assembly-CSharp::BossCommanderHealAbility
   abilityName: "\u041A\u043E\u043C\u0430\u043D\u0434\u043D\u043E\u0435 \u0438\u0441\u0446\u0435\u043B\u0435\u043D\u0438\u0435"
+  icon: {fileID: 21300000, guid: b3ef2b1262608324bbdaaf9f9eb24581, type: 3}
+  description: "\u041A\u043E\u043C\u0430\u043D\u0434\u0438\u0440\u0441\u043A\u043E\u0435
+    \u0431\u043B\u0430\u0433\u043E\u0441\u043B\u043E\u0432\u0435\u043D\u0438\u0435,
+    \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u044E\u0449\u0435\u0435
+    \u0437\u0434\u043E\u0440\u043E\u0432\u044C\u0435 \u0441\u043E\u044E\u0437\u043D\u044B\u043C
+    \u0431\u043E\u0439\u0446\u0430\u043C."
   apCost: 4
   range: 0
   valueMultiplier: 1
+  vfxPrefab: {fileID: 802685549977506034, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+  vfxDuration: 2.4
   healRadius: 2
   minHeal: 2
   maxHeal: 6

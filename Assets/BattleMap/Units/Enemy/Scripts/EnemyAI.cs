@@ -56,6 +56,12 @@ public class EnemyAI : MonoBehaviour
             yield return StartCoroutine(TryMoveTowardsAttackPosition(enemyUnit, targetPlayer, isRanged, maxAttackRange));
         }
 
+        if (enemyUnit == null || enemyUnit.isDead || (TurnManager.Instance != null && TurnManager.Instance.isBattleOver))
+        {
+            onTurnComplete?.Invoke();
+            yield break;
+        }
+
         // Выбор и применение способности после движения
         if (enemyUnit.blueprint != null && enemyUnit.blueprint.classData != null)
         {
@@ -301,7 +307,7 @@ public class EnemyAI : MonoBehaviour
         {
             List<Vector2Int> path = enemyUnit.BuildPathToTarget(bestCell, cameFrom);
             enemyUnit.MoveTo(path);
-            while (enemyUnit.gridPosition != bestCell)
+            while (enemyUnit != null && !enemyUnit.isDead && enemyUnit.isMoving)
             {
                 yield return null;
             }

@@ -267,6 +267,10 @@ public class BattleUnitRosterUI : MonoBehaviour
         hpTextRt.offsetMax = Vector2.zero;
 
         // Клик по карточке: фокус камеры и выбор юнита!
+        UIButtonSound btnSound = btn.GetComponent<UIButtonSound>();
+        if (btnSound == null) btnSound = btn.gameObject.AddComponent<UIButtonSound>();
+        btnSound.soundType = ButtonSoundType.None; // Звук выбора воспроизводится в SelectUnit
+
         btn.onClick.AddListener(() =>
         {
             if (unit != null && !unit.isDead)

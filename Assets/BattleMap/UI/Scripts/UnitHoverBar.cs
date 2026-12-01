@@ -37,6 +37,7 @@ public class UnitHoverBar : MonoBehaviour
     private TextMeshProUGUI hpText;
 
     private Unit currentTarget;
+    private float currentHoverHeightOffset = 2.4f;
     private float ghostBlinkTimer = 0f;
     private Sprite whiteSprite;
 
@@ -60,7 +61,7 @@ public class UnitHoverBar : MonoBehaviour
     {
         if (currentTarget == null || !panelRoot.activeSelf) return;
 
-        transform.position = currentTarget.transform.position + Vector3.up * 2.2f;
+        transform.position = currentTarget.transform.position + Vector3.up * currentHoverHeightOffset;
 
         if (Camera.main != null)
         {
@@ -93,7 +94,9 @@ public class UnitHoverBar : MonoBehaviour
         }
 
         currentTarget = target;
+        currentHoverHeightOffset = CalculateHoverHeightOffset(target);
         panelRoot.SetActive(true);
+        transform.position = currentTarget.transform.position + Vector3.up * currentHoverHeightOffset;
 
         nameText.text = target.blueprint != null ? target.blueprint.unitName : "Враг";
 
@@ -204,6 +207,34 @@ public class UnitHoverBar : MonoBehaviour
     {
         if (panelRoot != null) panelRoot.SetActive(false);
         currentTarget = null;
+    }
+
+    private float CalculateHoverHeightOffset(Unit target)
+    {
+        if (target == null) return 2.4f;
+
+        float minOffset = target.IsBoss() ? 3.85f : 2.35f;
+        float topY = target.transform.position.y;
+        bool foundBounds = false;
+
+        Renderer[] rends = target.GetComponentsInChildren<Renderer>();
+        foreach (var r in rends)
+        {
+            if (r == null || r is LineRenderer) continue;
+            if (!foundBounds || r.bounds.max.y > topY)
+            {
+                topY = r.bounds.max.y;
+                foundBounds = true;
+            }
+        }
+
+        if (foundBounds)
+        {
+            float visualOffset = (topY - target.transform.position.y) + 0.65f;
+            return Mathf.Max(minOffset, visualOffset);
+        }
+
+        return minOffset;
     }
 
     private int GetHexDistance(Vector2Int a, Vector2Int b)
