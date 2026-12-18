@@ -64,7 +64,6 @@ public class UnitSelectionController : MonoBehaviour
                     return;
                 }
 
-                // Применение способности на труп врага (Воскрешение мертвых)
                 if (selectedUnit != null && selectedAbility != null && selectedAbility.targetsCorpse)
                 {
                     Vector2Int targetCoords = clickedUnit != null ? clickedUnit.gridPosition : (cellRef != null ? cellRef.coordinates : new Vector2Int(-999, -999));
@@ -138,6 +137,17 @@ public class UnitSelectionController : MonoBehaviour
 
                                 else
                                 {
+                                    if (selectedAbility.targetsAllyOnly && clickedUnit.team != selectedUnit.team)
+                                    {
+                                        Debug.Log("Эту способность можно применить только на союзного миньона!");
+                                        return;
+                                    }
+                                    if (selectedAbility.targetsEnemyOnly && clickedUnit.team == selectedUnit.team)
+                                    {
+                                        Debug.Log("Эту способность можно применить только на врага!");
+                                        return;
+                                    }
+
                                     selectedUnit.UseAbilityOnTarget(clickedUnit, selectedAbility);
                                     ClearHighlights();
                                     DeselectCurrentUnit();
@@ -259,7 +269,6 @@ public class UnitSelectionController : MonoBehaviour
             Vector2Int targetCoords = cellRef.coordinates;
             int col = targetCoords.x + (targetCoords.y >> 1);
 
-            // Зона расстановки ограничена строго 3 клетками (col < playerSpawnWidth)
             if (col < mapGenerator.playerSpawnWidth)
             {
                 MapGenerator.CellData cell = mapGenerator.GetCell(targetCoords);
@@ -441,7 +450,10 @@ public class UnitSelectionController : MonoBehaviour
                 }
 
                 var cell = cellKvp.Value;
-                GameObject prefabToUse = (attackHighlightPrefab != null) ? attackHighlightPrefab : moveHighlightPrefab;
+                bool useFriendlyHighlight = selectedAbility != null && selectedAbility.targetsAllyOnly && !selectedAbility.targetsGround;
+                GameObject prefabToUse = useFriendlyHighlight
+                    ? ((moveHighlightPrefab != null) ? moveHighlightPrefab : attackHighlightPrefab)
+                    : ((attackHighlightPrefab != null) ? attackHighlightPrefab : moveHighlightPrefab);
 
                 if (prefabToUse != null)
                 {
@@ -483,7 +495,6 @@ public class UnitSelectionController : MonoBehaviour
             GameAudioManager.Instance.PlayUnitSelect();
         }
 
-        // Если идет фаза расстановки — переключаемся на логику расстановки, а не боевого перемещения
         if (TurnManager.Instance != null && TurnManager.Instance.currentState == GameTurnState.Deployment)
         {
             SelectUnitForDeployment(unit);

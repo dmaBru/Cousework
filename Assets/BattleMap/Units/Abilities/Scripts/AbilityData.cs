@@ -22,6 +22,9 @@ public abstract class AbilityData : ScriptableObject
 
     public virtual bool targetsGround => false;
     public virtual bool targetsCorpse => false;
+    public virtual bool targetsAllyOnly => false;
+    public virtual bool targetsEnemyOnly => false;
+    public virtual bool isDamageAbility => true;
 
     public abstract void Execute(Unit user, Unit target);
 

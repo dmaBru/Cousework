@@ -8,6 +8,8 @@ public class SquadUnit
     public string uid;
     public UnitBlueprint blueprint;
     public bool isSelectedForBattle;
+    public List<ArtifactData> equippedArtifacts = new List<ArtifactData>();
+
     public SquadUnit(UnitBlueprint bp, bool isSelected = false)
     {
         uid = System.Guid.NewGuid().ToString();
@@ -29,8 +31,12 @@ public class SquadManager : MonoBehaviour
     public GameObject unitCardPrefab;
 
     public static List<SquadUnit> ArmyRoster = new List<SquadUnit>();
+    public static List<ArtifactData> ArtifactInventory = new List<ArtifactData>();
     public static bool HasInitializedRoster = false;
-    public const int MaxBattleMinions = 5;
+    public const int MaxBattleMinions = 3;
+    public const int MaxArtifactsPerUnit = 3;
+
+    public static event System.Action OnArtifactInventoryChanged;
 
     public static int SelectedCount
     {
@@ -159,5 +165,77 @@ public class SquadManager : MonoBehaviour
             }
         }
         RefreshSquadUI();
+    }
+
+    public static SquadUnit FindSquadUnitByUid(string uid)
+    {
+        if (string.IsNullOrEmpty(uid)) return null;
+        for (int i = 0; i < ArmyRoster.Count; i++)
+        {
+            if (ArmyRoster[i] != null && ArmyRoster[i].uid == uid)
+                return ArmyRoster[i];
+        }
+        return null;
+    }
+
+    public void SetCardsDragHighlight(bool isDragging)
+    {
+        if (unitsContainer == null) return;
+        foreach (Transform child in unitsContainer)
+        {
+            var card = child.GetComponent<SquadUnitCardUI>();
+            if (card != null)
+            {
+                card.SetDragHighlight(isDragging);
+            }
+        }
+    }
+
+    public static void AddArtifactToInventory(ArtifactData artifact)
+    {
+        if (artifact == null) return;
+        ArtifactInventory.Add(artifact);
+        OnArtifactInventoryChanged?.Invoke();
+    }
+
+    public static bool TryApplyArtifactToUnit(int inventoryIndex, SquadUnit targetUnit)
+    {
+        if (targetUnit == null || inventoryIndex < 0 || inventoryIndex >= ArtifactInventory.Count)
+            return false;
+
+        ArtifactData artifact = ArtifactInventory[inventoryIndex];
+        if (artifact == null) return false;
+
+        if (targetUnit.equippedArtifacts == null)
+            targetUnit.equippedArtifacts = new List<ArtifactData>();
+
+        if (targetUnit.equippedArtifacts.Count >= MaxArtifactsPerUnit)
+            return false;
+
+        ArtifactInventory.RemoveAt(inventoryIndex);
+        targetUnit.equippedArtifacts.Add(artifact);
+
+        OnArtifactInventoryChanged?.Invoke();
+        if (Instance != null)
+        {
+            Instance.RefreshSquadUI();
+        }
+        return true;
+    }
+
+    public static void ApplyEquippedArtifactsToStatus(SquadUnit squadUnit, RuntimeUnitStatus status)
+    {
+        if (squadUnit == null || status == null || squadUnit.equippedArtifacts == null || squadUnit.equippedArtifacts.Count == 0)
+            return;
+
+        for (int i = 0; i < squadUnit.equippedArtifacts.Count; i++)
+        {
+            ArtifactData art = squadUnit.equippedArtifacts[i];
+            if (art != null)
+            {
+                art.ApplyTo(status, art);
+            }
+        }
+        status.RefreshCurrentPoolsFromStats();
     }
 }

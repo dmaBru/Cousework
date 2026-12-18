@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e04961d77b9623468fbb48f16917c16, type: 3}
+  m_Name: Artifact_StoneShell
+  m_EditorClassIdentifier: Assembly-CSharp::ArtifactData
+  artifactId: stone_shell
+  artifactName: "\u041A\u0430\u043C\u0435\u043D\u043D\u044B\u0439 \u043F\u0430\u043D\u0446\u0438\u0440\u044C"
+  icon: {fileID: 21300000, guid: 101455509fcd2524d95e6aba63609362, type: 3}
+  description: "\u0422\u044F\u0436\u0451\u043B\u0430\u044F \u0433\u0440\u0430\u043D\u0438\u0442\u043D\u0430\u044F
+    \u0437\u0430\u0449\u0438\u0442\u0430 \u0446\u0435\u043D\u043E\u0439 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438
+    \u0438 \u043B\u043E\u0432\u043A\u043E\u0441\u0442\u0438."
+  rarity: 0
+  soulPrice: 14
+  merchantPointPrice: 22
+  modifiers:
+  - stat: 1
+    modifierType: 0
+    value: 4
+  - stat: 0
+    modifierType: 0
+    value: 4
+  - stat: 3
+    modifierType: 0
+    value: -3
+  - stat: 7
+    modifierType: 0
+    value: -10

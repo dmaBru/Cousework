@@ -11,6 +11,7 @@ public class DamagePopup : MonoBehaviour
 
     public static DamagePopup Create(Vector3 worldPosition, int amount, bool isArmorDamage, float xOffset = 0f)
     {
+        if (!Application.isPlaying) return null;
         GameObject go = new GameObject("DamagePopup");
 
         Vector3 spawnPos = worldPosition + new Vector3(xOffset + Random.Range(-0.15f, 0.15f), 1.6f, Random.Range(-0.1f, 0.1f));
@@ -23,6 +24,7 @@ public class DamagePopup : MonoBehaviour
 
     public static DamagePopup CreateText(Vector3 worldPosition, string text, Color color, float fontSize = 5.5f)
     {
+        if (!Application.isPlaying) return null;
         GameObject go = new GameObject("TextPopup");
         Vector3 spawnPos = worldPosition + new Vector3(Random.Range(-0.1f, 0.1f), 1.6f, Random.Range(-0.1f, 0.1f));
         go.transform.position = spawnPos;

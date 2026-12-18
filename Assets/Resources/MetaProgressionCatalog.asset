@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f4c3c1dded1fd04a9d6ed01a0e724db, type: 3}
+  m_Name: MetaProgressionCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::MetaProgressionCatalog
+  soulIcon: {fileID: 21300000, guid: b6fd420c4989b2042a6a5aa0aafee016, type: 3}
+  unlockableSpells:
+  - spellId: spell_dark_mend
+    ability: {fileID: 11400000, guid: 3730dc9b054feef4389107315866f822, type: 2}
+    soulPrice: 15
+    shopSummary: "4 \u041E\u0414 | \u0414\u0430\u043B\u044C\u043D. 3\n\u041B\u0435\u0447\u0438\u0442
+      \u0441\u043E\u044E\u0437\u043D\u043E\u0433\u043E \u043C\u0438\u043D\u044C\u043E\u043D\u0430
+      \u043D\u0430 5\u20138 HP."
+  - spellId: spell_dark_wave
+    ability: {fileID: 11400000, guid: 945f79e0dab90fc4ea660e4c4e7b68f6, type: 2}
+    soulPrice: 20
+    shopSummary: "5 \u041E\u0414 | \u0414\u0430\u043B\u044C\u043D. 3 | 7 \u0433\u0435\u043A\u0441\u043E\u0432\n\u0423\u043C\u0435\u0440\u0435\u043D\u043D\u044B\u0439
+      \u0443\u0440\u043E\u043D \u043F\u043E \u043F\u043B\u043E\u0449\u0430\u0434\u0438
+      \u0442\u043E\u043B\u044C\u043A\u043E \u0432\u0440\u0430\u0433\u0430\u043C."
+  - spellId: spell_weakness_curse
+    ability: {fileID: 11400000, guid: 37c847dfe8ac6fe439155d367dea87d3, type: 2}
+    soulPrice: 25
+    shopSummary: "6 \u041E\u0414 | \u0414\u0430\u043B\u044C\u043D. 3 | 3 \u0445\u043E\u0434\u0430\n\u22123
+      \u043A \u0443\u0440\u043E\u043D\u0443 \u0438 \u22122 \u043A \u0431\u0440\u043E\u043D\u0435
+      \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E \u0432\u0440\u0430\u0433\u0430."
+  unlockableArtifacts:
+  - {fileID: 11400000, guid: 31618f3ce0885f847aa0cf1f70abf943, type: 2}
+  - {fileID: 11400000, guid: 150286e322a66304dbd47fd2a64ad978, type: 2}
+  - {fileID: 11400000, guid: 7afea3097505ce7488f03a18093b4b29, type: 2}
+  - {fileID: 11400000, guid: 6fa0503d08b43674b9e1326429e8b96d, type: 2}
+  - {fileID: 11400000, guid: a28c7b37b642e3349b8d7d64808bec9f, type: 2}
+  - {fileID: 11400000, guid: 49266f6ee5fc26646a06b0dd9e0182b9, type: 2}
+  - {fileID: 11400000, guid: 2ee68d3b6c84c1449946041c0d4d59c1, type: 2}
+  - {fileID: 11400000, guid: de16142aef3cf844487ec433cd301a3a, type: 2}

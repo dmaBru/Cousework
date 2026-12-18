@@ -53,6 +53,15 @@ public class Unit : MonoBehaviour
 
         runtimeStats = blueprint.CreateRuntimeStatus();
 
+        if (team == UnitTeam.Player && !string.IsNullOrEmpty(squadUnitUid))
+        {
+            SquadUnit su = SquadManager.FindSquadUnitByUid(squadUnitUid);
+            if (su != null)
+            {
+                SquadManager.ApplyEquippedArtifactsToStatus(su, runtimeStats);
+            }
+        }
+
         MapGenerator.CellData cell = mapGenerator.GetCell(gridPosition);
         transform.position = GetExactSurfacePosition(cell.worldPosition);
 
@@ -159,7 +168,84 @@ public class Unit : MonoBehaviour
         if (isDead) return;
         runtimeStats.currentAp = (int)runtimeStats.ActionPoints.Value;
         runtimeStats.Evasion.RemoveModifierFromSource("ShieldWall");
+        TickTimedStatDebuffs();
         isPinnedThisTurn = false;
+    }
+
+    private sealed class TimedDebuffEntry
+    {
+        public object source;
+        public int remainingTurns;
+        public List<CharacterStat> affectedStats = new List<CharacterStat>();
+    }
+
+    private readonly List<TimedDebuffEntry> activeTimedDebuffs = new List<TimedDebuffEntry>();
+
+    public void ApplyTimedWeaknessCurse(int damageReduction, int armorReduction, int durationTurns)
+    {
+        if (isDead || runtimeStats == null) return;
+
+        const string sourceTag = "WeaknessCurse";
+        RemoveTimedDebuffBySource(sourceTag);
+
+        var entry = new TimedDebuffEntry
+        {
+            source = sourceTag,
+            remainingTurns = Mathf.Max(1, durationTurns)
+        };
+
+        if (damageReduction > 0)
+        {
+            runtimeStats.MinDamage.AddModifier(new StatModifier(-damageReduction, sourceTag));
+            runtimeStats.MaxDamage.AddModifier(new StatModifier(-damageReduction, sourceTag));
+            entry.affectedStats.Add(runtimeStats.MinDamage);
+            entry.affectedStats.Add(runtimeStats.MaxDamage);
+        }
+
+        if (armorReduction > 0)
+        {
+            runtimeStats.Armor.AddModifier(new StatModifier(-armorReduction, sourceTag));
+            entry.affectedStats.Add(runtimeStats.Armor);
+            runtimeStats.currentArmor = Mathf.Max(0, runtimeStats.currentArmor - armorReduction);
+        }
+
+        activeTimedDebuffs.Add(entry);
+        if (UnitHUDManager.Instance != null)
+        {
+            UnitHUDManager.Instance.UpdateStatsDisplay();
+        }
+    }
+
+    private void TickTimedStatDebuffs()
+    {
+        for (int i = activeTimedDebuffs.Count - 1; i >= 0; i--)
+        {
+            var debuff = activeTimedDebuffs[i];
+            debuff.remainingTurns--;
+            if (debuff.remainingTurns <= 0)
+            {
+                for (int s = 0; s < debuff.affectedStats.Count; s++)
+                {
+                    debuff.affectedStats[s]?.RemoveModifierFromSource(debuff.source);
+                }
+                activeTimedDebuffs.RemoveAt(i);
+            }
+        }
+    }
+
+    private void RemoveTimedDebuffBySource(object source)
+    {
+        for (int i = activeTimedDebuffs.Count - 1; i >= 0; i--)
+        {
+            if (Equals(activeTimedDebuffs[i].source, source))
+            {
+                foreach (var st in activeTimedDebuffs[i].affectedStats)
+                {
+                    st?.RemoveModifierFromSource(source);
+                }
+                activeTimedDebuffs.RemoveAt(i);
+            }
+        }
     }
 
     #region Получение урона, обработка промаха, исцеление и здоровье
@@ -653,6 +739,35 @@ public class Unit : MonoBehaviour
         return fallbackDuration;
     }
 
+    public List<AbilityData> GetAvailableAbilities()
+    {
+        var list = new List<AbilityData>();
+        if (blueprint != null && blueprint.classData != null && blueprint.classData.classAbilities != null)
+        {
+            foreach (var ab in blueprint.classData.classAbilities)
+            {
+                if (ab != null && !list.Contains(ab))
+                {
+                    list.Add(ab);
+                }
+            }
+        }
+
+        if (team == UnitTeam.Player && blueprint != null && blueprint.classData != null && blueprint.classData.classType == UnitClass.Necromancer)
+        {
+            var unlocked = MetaProgressionManager.GetUnlockedNecromancerSpells();
+            foreach (var spell in unlocked)
+            {
+                if (spell != null && !list.Contains(spell))
+                {
+                    list.Add(spell);
+                }
+            }
+        }
+
+        return list;
+    }
+
     public string GetAbilityAnimationTrigger(AbilityData ability)
     {
         if (ability == null) return "Attack";
@@ -665,9 +780,13 @@ public class Unit : MonoBehaviour
             return "Shield";
         }
 
-        // Способность высасывания жизни некроманта
+        // Тёмные магические способности некроманта (высасывание жизни, проклятие, волна тьмы)
         if (ability is LifeDrainAbility ||
+            ability is WeaknessCurseAbility ||
+            ability is DarkWaveAbility ||
             ability.abilityName.IndexOf("высасыван", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("проклят", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("волна тьм", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             ability.abilityName.IndexOf("drain", System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
             return "HealAttack";
@@ -681,11 +800,13 @@ public class Unit : MonoBehaviour
             return "Resurrect";
         }
 
-        // Способности исцеления / молитвы мечника
+        // Способности исцеления / молитвы мечника / тёмного восстановления
         if (ability is PrayAbility ||
             ability is BossCommanderHealAbility ||
+            ability is DarkMendAbility ||
             ability.abilityName.IndexOf("молитв", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             ability.abilityName.IndexOf("исцелен", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            ability.abilityName.IndexOf("восстановлен", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             ability.abilityName.IndexOf("стойкост", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             ability.abilityName.IndexOf("heal", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
             ability.abilityName.IndexOf("pray", System.StringComparison.OrdinalIgnoreCase) >= 0)
@@ -1046,6 +1167,19 @@ public class Unit : MonoBehaviour
         if (teamRingObj != null)
         {
             Destroy(teamRingObj);
+        }
+
+        // За каждого убитого врага игрок получает Души (обычный враг +1, босс +5)
+        if (team == UnitTeam.Enemy)
+        {
+            int soulReward = IsBoss() ? 5 : 1;
+            MetaProgressionManager.AddSouls(soulReward);
+            if (TurnManager.Instance != null)
+            {
+                TurnManager.Instance.soulsEarnedThisBattle += soulReward;
+            }
+            string soulWord = soulReward == 1 ? "+1 Душа" : $"+{soulReward} Душ";
+            DamagePopup.CreateText(transform.position + Vector3.up * 0.4f, soulWord, new Color(0.32f, 0.95f, 0.8f, 1f), 4.8f);
         }
 
         // Если погиб боец игрока — навсегда удаляем его из ростера армии

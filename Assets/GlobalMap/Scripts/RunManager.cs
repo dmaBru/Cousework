@@ -61,6 +61,7 @@ public static class RunManager
         CurrentNodeIndex = 1;
         Points = 10;
         SquadManager.ArmyRoster.Clear();
+        SquadManager.ArtifactInventory.Clear();
         SquadManager.HasInitializedRoster = false;
     }
 

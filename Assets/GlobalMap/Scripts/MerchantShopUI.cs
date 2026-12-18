@@ -11,12 +11,33 @@ public class ShopItemOffer
 }
 
 [System.Serializable]
+public class ShopArtifactOffer
+{
+    public ArtifactData artifact;
+    public int price;
+    public bool isPurchased;
+}
+
+[System.Serializable]
 public class ShopCardUI
 {
     public GameObject cardRoot;
     public Image iconImage;
     public TextMeshProUGUI nameText;
     public TextMeshProUGUI statsText;
+    public TextMeshProUGUI priceText;
+    public Button buyButton;
+    public Image buyButtonImage;
+    public TextMeshProUGUI buyButtonText;
+}
+
+[System.Serializable]
+public class ShopArtifactCardUI
+{
+    public GameObject cardRoot;
+    public Image iconImage;
+    public TextMeshProUGUI nameText;
+    public TextMeshProUGUI effectsText;
     public TextMeshProUGUI priceText;
     public Button buyButton;
     public Image buyButtonImage;
@@ -46,8 +67,13 @@ public class MerchantShopUI : MonoBehaviour
     [Header("Слоты карточек бойцов на сцене (3 шт)")]
     public List<ShopCardUI> cardSlots = new List<ShopCardUI>();
 
+    [Header("Слоты артефактов на сцене (до 4 шт)")]
+    public List<ShopArtifactCardUI> artifactSlots = new List<ShopArtifactCardUI>();
+    public GameObject emptyArtifactsHintObject;
+
     private MapNode currentMerchantNode;
     private List<ShopItemOffer> currentOffers = new List<ShopItemOffer>();
+    private List<ShopArtifactOffer> currentArtifactOffers = new List<ShopArtifactOffer>();
 
     private void Awake()
     {
@@ -119,6 +145,38 @@ public class MerchantShopUI : MonoBehaviour
                 currentOffers.Add(new ShopItemOffer { blueprint = bp, price = price });
             }
         }
+
+        PrepareArtifactOffers();
+    }
+
+    private void PrepareArtifactOffers()
+    {
+        currentArtifactOffers.Clear();
+        List<ArtifactData> unlocked = MetaProgressionManager.GetUnlockedArtifacts();
+        if (unlocked == null || unlocked.Count == 0) return;
+
+        // Перемешиваем открытые артефакты для случайного ассортимента Торговца
+        for (int i = unlocked.Count - 1; i > 0; i--)
+        {
+            int rnd = Random.Range(0, i + 1);
+            ArtifactData tmp = unlocked[i];
+            unlocked[i] = unlocked[rnd];
+            unlocked[rnd] = tmp;
+        }
+
+        int maxSlots = artifactSlots != null && artifactSlots.Count > 0 ? artifactSlots.Count : 4;
+        int offerCount = Mathf.Min(maxSlots, unlocked.Count);
+        for (int i = 0; i < offerCount; i++)
+        {
+            ArtifactData art = unlocked[i];
+            if (art == null) continue;
+            currentArtifactOffers.Add(new ShopArtifactOffer
+            {
+                artifact = art,
+                price = art.merchantPointPrice,
+                isPurchased = false
+            });
+        }
     }
 
     public void RefreshShopUI()
@@ -141,6 +199,119 @@ public class MerchantShopUI : MonoBehaviour
             else
             {
                 slot.cardRoot.SetActive(false);
+            }
+        }
+
+        RefreshArtifactShelfUI();
+    }
+
+    private void RefreshArtifactShelfUI()
+    {
+        bool hasOffers = currentArtifactOffers != null && currentArtifactOffers.Count > 0;
+        if (emptyArtifactsHintObject != null)
+        {
+            emptyArtifactsHintObject.SetActive(!hasOffers);
+        }
+
+        if (artifactSlots == null) return;
+        for (int i = 0; i < artifactSlots.Count; i++)
+        {
+            var slot = artifactSlots[i];
+            if (slot == null || slot.cardRoot == null) continue;
+
+            if (hasOffers && i < currentArtifactOffers.Count)
+            {
+                slot.cardRoot.SetActive(true);
+                SetupArtifactCard(slot, currentArtifactOffers[i]);
+            }
+            else
+            {
+                slot.cardRoot.SetActive(false);
+            }
+        }
+    }
+
+    private void SetupArtifactCard(ShopArtifactCardUI slot, ShopArtifactOffer offer)
+    {
+        if (slot == null || offer == null || offer.artifact == null) return;
+
+        ArtifactData art = offer.artifact;
+        int price = offer.price;
+
+        if (slot.iconImage != null)
+        {
+            slot.iconImage.preserveAspect = true;
+            slot.iconImage.sprite = art.icon;
+            slot.iconImage.color = art.icon != null ? Color.white : new Color(0.25f, 0.3f, 0.4f, 0.8f);
+        }
+
+        if (slot.nameText != null)
+        {
+            slot.nameText.text = art.artifactName;
+            slot.nameText.color = art.rarity == ArtifactRarity.Powerful
+                ? new Color(1f, 0.85f, 0.35f)
+                : new Color(0.88f, 0.85f, 1f);
+        }
+
+        if (slot.effectsText != null)
+        {
+            slot.effectsText.text = art.GetFormattedEffectsRichText();
+        }
+
+        if (slot.priceText != null)
+        {
+            slot.priceText.text = offer.isPurchased
+                ? "<color=#81C784>Куплено</color>"
+                : $"Цена: <color=#FFD54F><b>{price}</b></color> очк.";
+        }
+
+        bool canAfford = !offer.isPurchased && RunManager.Points >= price;
+        if (slot.buyButton != null)
+        {
+            slot.buyButton.interactable = canAfford;
+            slot.buyButton.onClick.RemoveAllListeners();
+            slot.buyButton.onClick.AddListener(() =>
+            {
+                if (!offer.isPurchased && RunManager.Points >= price)
+                {
+                    RunManager.Points -= price;
+                    offer.isPurchased = true;
+                    SquadManager.AddArtifactToInventory(art);
+                    if (GameAudioManager.Instance != null)
+                    {
+                        GameAudioManager.Instance.PlayButtonClick();
+                    }
+                    RefreshShopUI();
+                }
+            });
+        }
+
+        if (slot.buyButtonImage != null)
+        {
+            if (offer.isPurchased)
+                slot.buyButtonImage.color = new Color(0.16f, 0.25f, 0.18f, 0.65f);
+            else if (canAfford)
+                slot.buyButtonImage.color = new Color(0.45f, 0.30f, 0.65f, 1f);
+            else
+                slot.buyButtonImage.color = new Color(0.24f, 0.27f, 0.32f, 0.6f);
+        }
+
+        if (slot.buyButtonText != null)
+        {
+            if (offer.isPurchased)
+            {
+                slot.buyButtonText.text = "В сумке";
+                slot.buyButtonText.color = new Color(0.65f, 0.9f, 0.7f, 0.9f);
+            }
+            else if (canAfford)
+            {
+                slot.buyButtonText.text = "Купить";
+                slot.buyButtonText.color = Color.white;
+            }
+            else
+            {
+                slot.buyButtonText.text = "Мало очков";
+                slot.buyButtonText.color = new Color(0.6f, 0.6f, 0.6f, 0.7f);
             }
         }
     }

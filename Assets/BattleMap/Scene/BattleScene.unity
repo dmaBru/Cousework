@@ -2551,6 +2551,8 @@ MonoBehaviour:
   pausePanel: {fileID: 0}
   volumeSlider: {fileID: 0}
   volumePercentText: {fileID: 0}
+  musicVolumeSlider: {fileID: 0}
+  musicVolumePercentText: {fileID: 0}
   resumeButton: {fileID: 0}
   mainMenuButton: {fileID: 0}
   quitButton: {fileID: 0}
@@ -3867,6 +3869,7 @@ MonoBehaviour:
   currentState: 0
   currentTurnNumber: 1
   isBattleOver: 0
+  soulsEarnedThisBattle: 0
   allUnits: []
   deadBodies: []
   endTurnButton: {fileID: 756783945}
@@ -4767,14 +4770,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
   m_Padding:
-    m_Left: 15
-    m_Right: 0
+    m_Left: 20
+    m_Right: 20
     m_Top: 0
     m_Bottom: 0
   m_ChildAlignment: 3
-  m_Spacing: -800
-  m_ChildForceExpandWidth: 1
-  m_ChildForceExpandHeight: 1
+  m_Spacing: 18
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 0
   m_ChildControlHeight: 0
   m_ChildScaleWidth: 0

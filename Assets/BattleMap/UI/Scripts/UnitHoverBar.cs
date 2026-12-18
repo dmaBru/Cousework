@@ -128,55 +128,70 @@ public class UnitHoverBar : MonoBehaviour
 
             if (inRange && heightValid)
             {
-                isForecasting = true;
-
-                // Расчет ожидаемого урона
-                float minD = attacker.runtimeStats.MinDamage.Value * ability.valueMultiplier;
-                float maxD = attacker.runtimeStats.MaxDamage.Value * ability.valueMultiplier;
-                float avgD = (minD + maxD) * 0.5f;
-
-                int predictedArmorLoss = 0;
-                int predictedHpLoss = 0;
-
-                if (curArmor > 0)
+                if (!ability.isDamageAbility)
                 {
-                    predictedArmorLoss = Mathf.Min(curArmor, Mathf.RoundToInt(avgD));
-                    predictedHpLoss = Mathf.Min(curHp, Mathf.RoundToInt(avgD * 0.2f));
+                    if (ability.targetsEnemyOnly && forecastText != null)
+                    {
+                        forecastText.text = "<color=#CE93D8>Наложение проклятия</color>";
+                        forecastText.gameObject.SetActive(true);
+                    }
+                    else if (forecastText != null)
+                    {
+                        forecastText.gameObject.SetActive(false);
+                    }
                 }
                 else
                 {
-                    predictedArmorLoss = 0;
-                    predictedHpLoss = Mathf.Min(curHp, Mathf.RoundToInt(avgD));
+                    isForecasting = true;
+
+                    // Расчет ожидаемого урона
+                    float minD = attacker.runtimeStats.MinDamage.Value * ability.valueMultiplier;
+                    float maxD = attacker.runtimeStats.MaxDamage.Value * ability.valueMultiplier;
+                    float avgD = (minD + maxD) * 0.5f;
+
+                    int predictedArmorLoss = 0;
+                    int predictedHpLoss = 0;
+
+                    if (curArmor > 0)
+                    {
+                        predictedArmorLoss = Mathf.Min(curArmor, Mathf.RoundToInt(avgD));
+                        predictedHpLoss = Mathf.Min(curHp, Mathf.RoundToInt(avgD * 0.2f));
+                    }
+                    else
+                    {
+                        predictedArmorLoss = 0;
+                        predictedHpLoss = Mathf.Min(curHp, Mathf.RoundToInt(avgD));
+                    }
+
+                    int remArmor = Mathf.Max(0, curArmor - predictedArmorLoss);
+                    int remHp = Mathf.Max(0, curHp - predictedHpLoss);
+
+                    // Настройка фантомных полосок
+                    armorGhost.gameObject.SetActive(predictedArmorLoss > 0);
+                    armorGhost.fillAmount = armorPercent;
+                    armorFill.fillAmount = Mathf.Clamp01((float)remArmor / maxArmor);
+
+                    hpGhost.gameObject.SetActive(predictedHpLoss > 0);
+                    hpGhost.fillAmount = hpPercent;
+                    hpFill.fillAmount = Mathf.Clamp01((float)remHp / maxHp);
+
+                    // Наглядный показ изменения статов: 10 -> 4 (-6)
+                    if (predictedArmorLoss > 0)
+                    {
+                        armorText.text = $"Броня: {curArmor} <color=#FFA726>-> {remArmor} (-{predictedArmorLoss})</color>";
+                    }
+                    else
+                    {
+                        armorText.text = $"Броня: {curArmor} / {maxArmor}";
+                    }
+
+                    hpText.text = $"HP: {curHp} <color=#FF5252>-> {remHp} (-{predictedHpLoss})</color>";
+
+                    // Расчет шанса попадания
+                    int hitChance = Mathf.Clamp((int)(attacker.runtimeStats.Accuracy.Value - target.runtimeStats.Evasion.Value), 10, 95);
+                    forecastText.text = $"<color=#FFD54F>Урон: ~{Mathf.RoundToInt(avgD)}</color> <color=#B0BEC5>| Шанс: {hitChance}%</color>";
+                    forecastText.gameObject.SetActive(true);
                 }
-
-                int remArmor = Mathf.Max(0, curArmor - predictedArmorLoss);
-                int remHp = Mathf.Max(0, curHp - predictedHpLoss);
-
-                // Настройка фантомных полосок
-                armorGhost.gameObject.SetActive(predictedArmorLoss > 0);
-                armorGhost.fillAmount = armorPercent;
-                armorFill.fillAmount = Mathf.Clamp01((float)remArmor / maxArmor);
-
-                hpGhost.gameObject.SetActive(predictedHpLoss > 0);
-                hpGhost.fillAmount = hpPercent;
-                hpFill.fillAmount = Mathf.Clamp01((float)remHp / maxHp);
-
-                // Наглядный показ изменения статов: 10 -> 4 (-6)
-                if (predictedArmorLoss > 0)
-                {
-                    armorText.text = $"Броня: {curArmor} <color=#FFA726>-> {remArmor} (-{predictedArmorLoss})</color>";
-                }
-                else
-                {
-                    armorText.text = $"Броня: {curArmor} / {maxArmor}";
-                }
-
-                hpText.text = $"HP: {curHp} <color=#FF5252>-> {remHp} (-{predictedHpLoss})</color>";
-
-                // Расчет шанса попадания
-                int hitChance = Mathf.Clamp((int)(attacker.runtimeStats.Accuracy.Value - target.runtimeStats.Evasion.Value), 10, 95);
-                forecastText.text = $"<color=#FFD54F>Урон: ~{Mathf.RoundToInt(avgD)}</color> <color=#B0BEC5>| Шанс: {hitChance}%</color>";
-                forecastText.gameObject.SetActive(true);
             }
             else if (!heightValid)
             {

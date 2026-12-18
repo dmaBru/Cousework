@@ -1,0 +1,187 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &5452027385414196384
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 802685549977506034, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_Name
+      value: VFX_Necro_DarkMend
+      objectReference: {fileID: 0}
+    - target: {fileID: 882794430527985308, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 882794430527985308, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 0.504
+      objectReference: {fileID: 0}
+    - target: {fileID: 882794430527985308, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.644
+      objectReference: {fileID: 0}
+    - target: {fileID: 882794430527985308, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 0.126
+      objectReference: {fileID: 0}
+    - target: {fileID: 882794430527985308, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.b
+      value: 0.72
+      objectReference: {fileID: 0}
+    - target: {fileID: 882794430527985308, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.g
+      value: 0.92
+      objectReference: {fileID: 0}
+    - target: {fileID: 882794430527985308, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.r
+      value: 0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 882794430527985308, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minMaxState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1030788756415831701, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 1030788756415831701, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 0.504
+      objectReference: {fileID: 0}
+    - target: {fileID: 1030788756415831701, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.644
+      objectReference: {fileID: 0}
+    - target: {fileID: 1030788756415831701, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 0.126
+      objectReference: {fileID: 0}
+    - target: {fileID: 1030788756415831701, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.b
+      value: 0.72
+      objectReference: {fileID: 0}
+    - target: {fileID: 1030788756415831701, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.g
+      value: 0.92
+      objectReference: {fileID: 0}
+    - target: {fileID: 1030788756415831701, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.r
+      value: 0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 1030788756415831701, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minMaxState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7052969576158063911, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8877117990686372339, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8877117990686372339, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 0.504
+      objectReference: {fileID: 0}
+    - target: {fileID: 8877117990686372339, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.644
+      objectReference: {fileID: 0}
+    - target: {fileID: 8877117990686372339, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 0.126
+      objectReference: {fileID: 0}
+    - target: {fileID: 8877117990686372339, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.b
+      value: 0.72
+      objectReference: {fileID: 0}
+    - target: {fileID: 8877117990686372339, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.g
+      value: 0.92
+      objectReference: {fileID: 0}
+    - target: {fileID: 8877117990686372339, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.r
+      value: 0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 8877117990686372339, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minMaxState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8880796073033425825, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8880796073033425825, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 0.504
+      objectReference: {fileID: 0}
+    - target: {fileID: 8880796073033425825, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.644
+      objectReference: {fileID: 0}
+    - target: {fileID: 8880796073033425825, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 0.126
+      objectReference: {fileID: 0}
+    - target: {fileID: 8880796073033425825, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.b
+      value: 0.72
+      objectReference: {fileID: 0}
+    - target: {fileID: 8880796073033425825, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.g
+      value: 0.92
+      objectReference: {fileID: 0}
+    - target: {fileID: 8880796073033425825, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minColor.r
+      value: 0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 8880796073033425825, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}
+      propertyPath: InitialModule.startColor.minMaxState
+      value: 2
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: deb567fcec7ff3c42b5b0e506b3e6233, type: 3}

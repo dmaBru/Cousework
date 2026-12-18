@@ -150,4 +150,82 @@ public class GameCoreTests
         UnityEngine.Object.DestroyImmediate(squadManagerObj);
         SquadManager.ArmyRoster.Clear();
     }
+
+    // =========================================================
+    // ТЕСТ 6: Плейлист карт — случайный выбор следующего трека без повтора подряд
+    // =========================================================
+    [Test]
+    public void GameAudioManager_PickNextTrackIndex_AlternatesAndNeverRepeatsBackToBack()
+    {
+        Assert.AreEqual(-1, GameAudioManager.PickNextTrackIndex(0, -1));
+        Assert.AreEqual(0, GameAudioManager.PickNextTrackIndex(1, 0));
+
+        // При 2 треках каждый следующий обязан чередоваться без повтора
+        int prev = GameAudioManager.PickNextTrackIndex(2, -1);
+        Assert.IsTrue(prev == 0 || prev == 1);
+        for (int i = 0; i < 20; i++)
+        {
+            int next = GameAudioManager.PickNextTrackIndex(2, prev);
+            Assert.AreNotEqual(prev, next, "Следующий трек не должен повторять только что завершившийся");
+            prev = next;
+        }
+
+        // При 4 треках индекс всегда валиден и не равен предыдущему
+        prev = 2;
+        for (int i = 0; i < 40; i++)
+        {
+            int next = GameAudioManager.PickNextTrackIndex(4, prev);
+            Assert.GreaterOrEqual(next, 0);
+            Assert.Less(next, 4);
+            Assert.AreNotEqual(prev, next);
+            prev = next;
+        }
+    }
+
+    // =========================================================
+    // ТЕСТ 7: Громкость — общая громкость и громкость музыки независимы
+    // =========================================================
+    [Test]
+    public void GameAudioManager_MasterAndMusicVolume_AreIndependentAndClamped()
+    {
+        bool hadMaster = PlayerPrefs.HasKey(GameAudioManager.VOLUME_PREFS_KEY);
+        float origMaster = PlayerPrefs.GetFloat(GameAudioManager.VOLUME_PREFS_KEY, 1f);
+        bool hadMusic = PlayerPrefs.HasKey(GameAudioManager.MUSIC_VOLUME_PREFS_KEY);
+        float origMusic = PlayerPrefs.GetFloat(GameAudioManager.MUSIC_VOLUME_PREFS_KEY, 1f);
+        float origListenerVol = AudioListener.volume;
+
+        var go = new GameObject("TestAudioManager");
+        var mgr = go.AddComponent<GameAudioManager>();
+
+        try
+        {
+            mgr.SetVolume(0.4f, playPreview: false);
+            mgr.SetMusicVolume(0.75f, playPreview: false);
+
+            Assert.AreEqual(0.4f, AudioListener.volume, 0.001f);
+            Assert.AreEqual(0.4f, mgr.MasterVolume, 0.001f);
+            Assert.AreEqual(0.75f, mgr.MusicVolume, 0.001f);
+
+            // Изменение громкости музыки не должно менять общую громкость AudioListener
+            mgr.SetMusicVolume(0.25f, playPreview: false);
+            Assert.AreEqual(0.4f, AudioListener.volume, 0.001f);
+            Assert.AreEqual(0.25f, mgr.MusicVolume, 0.001f);
+
+            // Ограничение диапазона [0..1]
+            mgr.SetVolume(1.8f, playPreview: false);
+            mgr.SetMusicVolume(-0.3f, playPreview: false);
+            Assert.AreEqual(1f, AudioListener.volume, 0.001f);
+            Assert.AreEqual(0f, mgr.MusicVolume, 0.001f);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(go);
+            AudioListener.volume = origListenerVol;
+            if (hadMaster) PlayerPrefs.SetFloat(GameAudioManager.VOLUME_PREFS_KEY, origMaster);
+            else PlayerPrefs.DeleteKey(GameAudioManager.VOLUME_PREFS_KEY);
+            if (hadMusic) PlayerPrefs.SetFloat(GameAudioManager.MUSIC_VOLUME_PREFS_KEY, origMusic);
+            else PlayerPrefs.DeleteKey(GameAudioManager.MUSIC_VOLUME_PREFS_KEY);
+            PlayerPrefs.Save();
+        }
+    }
 }

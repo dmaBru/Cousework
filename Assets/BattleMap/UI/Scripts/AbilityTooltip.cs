@@ -110,6 +110,9 @@ public class AbilityTooltip : MonoBehaviour
         if (ability is LifeDrainAbility) return "Похищает жизненную силу противника, нанося урон и исцеляя некроманта.";
         if (ability is ResurrectAbility) return "Воскрешает павшего врага как союзного бойца на поле боя и в армии.";
         if (ability is BossCommanderHealAbility) return "Командирское благословение, восстанавливающее здоровье союзникам.";
+        if (ability is WeaknessCurseAbility) return "Накладывает проклятие на врага, временно снижая его урон и броню.";
+        if (ability is DarkWaveAbility) return "Накрывает область из 7 гексов тёмной волной, нанося умеренный урон только врагам.";
+        if (ability is DarkMendAbility) return "Восстанавливает здоровье выбранному союзному миньону.";
         return "Боевая способность отряда.";
     }
 

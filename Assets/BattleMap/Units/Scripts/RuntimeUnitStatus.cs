@@ -1,3 +1,5 @@
+using UnityEngine;
+
 public class RuntimeUnitStatus
 {
     public CharacterStat MaxHP;
@@ -27,5 +29,31 @@ public class RuntimeUnitStatus
         currentHp = maxHp;
         currentAp = actionPoints;
         currentArmor = armor;
+    }
+
+    public CharacterStat GetStat(StatSystem statType)
+    {
+        switch (statType)
+        {
+            case StatSystem.MaxHP: return MaxHP;
+            case StatSystem.Armor: return Armor;
+            case StatSystem.ActionPoints: return ActionPoints;
+            case StatSystem.Initiative: return Initiative;
+            case StatSystem.MinDamage: return MinDamage;
+            case StatSystem.MaxDamage: return MaxDamage;
+            case StatSystem.Accuracy: return Accuracy;
+            case StatSystem.Evasion: return Evasion;
+            default: return null;
+        }
+    }
+
+    /// <summary>
+    /// Пересчитывает текущие пулы здоровья, брони и ОД после наложения постоянных модификаторов (например, артефактов).
+    /// </summary>
+    public void RefreshCurrentPoolsFromStats()
+    {
+        currentHp = Mathf.Max(1, Mathf.RoundToInt(MaxHP.Value));
+        currentArmor = Mathf.Max(0, Mathf.RoundToInt(Armor.Value));
+        currentAp = Mathf.Max(1, Mathf.RoundToInt(ActionPoints.Value));
     }
 }

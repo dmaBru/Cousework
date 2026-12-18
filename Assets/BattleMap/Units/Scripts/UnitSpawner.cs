@@ -228,8 +228,7 @@ public class UnitSpawner : MonoBehaviour
                 Debug.LogWarning("[UnitSpawner] bossBlueprint не назначен для битвы с боссом!");
             }
 
-            // 2. Спавн 2 эскортных бойцов, чтобы босс мог командовать и лечить их
-            int escortCount = 2;
+            int escortCount = 3;
             for (int i = 0; i < escortCount; i++)
             {
                 UnitBlueprint bp = GetEnemyBlueprint(i);

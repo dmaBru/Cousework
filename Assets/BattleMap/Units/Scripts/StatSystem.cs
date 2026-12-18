@@ -13,15 +13,24 @@ public enum StatSystem
     Evasion
 }
 
+public enum StatModifierType
+{
+    Flat = 0,
+    PercentMult = 1
+}
+
 [System.Serializable]
 public class StatModifier
 {
     public float value;
     public object source;
-     public StatModifier(float value, object source)
+    public StatModifierType type;
+
+    public StatModifier(float value, object source, StatModifierType type = StatModifierType.Flat)
     {
         this.value = value;
         this.source = source;
+        this.type = type;
     }
 }
 
@@ -65,12 +74,22 @@ public class CharacterStat
 
     private float CalculateFinalValue()
     {
-        float sum = baseValue;
-        foreach(var mod in modifiers)
+        float flatSum = baseValue;
+        float multProduct = 1f;
+
+        foreach (var mod in modifiers)
         {
-            sum += mod.value;
+            if (mod.type == StatModifierType.PercentMult)
+            {
+                multProduct *= mod.value;
+            }
+            else
+            {
+                flatSum += mod.value;
+            }
         }
-        return Mathf.Max(0, sum);
+
+        return Mathf.Max(0f, flatSum) * Mathf.Max(0f, multProduct);
     }
 
 }

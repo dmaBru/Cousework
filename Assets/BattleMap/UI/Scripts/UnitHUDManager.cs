@@ -179,10 +179,11 @@ public class UnitHUDManager : MonoBehaviour
     private void RebuildAbilityButtons(Unit unit)
     {
         ClearAbilityButtons();
-        if (unit.blueprint.classData == null || unit.blueprint.classData.classAbilities == null) return;
+        var abilities = unit.GetAvailableAbilities();
+        if (abilities == null || abilities.Count == 0) return;
         bool isDeployment = TurnManager.Instance != null && TurnManager.Instance.currentState == GameTurnState.Deployment;
 
-        foreach (var ability in unit.blueprint.classData.classAbilities)
+        foreach (var ability in abilities)
         {
             if (abilityButtonPrefab != null && abilityButtonsContainer != null)
             {
@@ -315,7 +316,11 @@ public class UnitHUDManager : MonoBehaviour
             victoryPanel.SetActive(true);
             if (victoryScoreText != null)
             {
-                victoryScoreText.text = $"Битва выиграна!\nЗаработано очков душ: +{scoreEarned}";
+                int soulsEarned = TurnManager.Instance != null ? TurnManager.Instance.soulsEarnedThisBattle : 0;
+                string soulsLine = soulsEarned > 0
+                    ? $"\n<color=#4DD0E1>Собрано душ: +{soulsEarned}</color>"
+                    : string.Empty;
+                victoryScoreText.text = $"Битва выиграна!\nЗаработано очков: +{scoreEarned}{soulsLine}";
             }
         }
     }
@@ -327,6 +332,14 @@ public class UnitHUDManager : MonoBehaviour
         {
             bossVictoryPanel.SetActive(true);
             bossVictoryPanel.transform.SetAsLastSibling();
+            if (bossVictoryDescriptionText != null)
+            {
+                int soulsEarned = TurnManager.Instance != null ? TurnManager.Instance.soulsEarnedThisBattle : 0;
+                if (soulsEarned > 0 && !bossVictoryDescriptionText.text.Contains("душ"))
+                {
+                    bossVictoryDescriptionText.text += $"\n<color=#4DD0E1>Собрано душ за бой: +{soulsEarned}</color>";
+                }
+            }
         }
         else if (victoryPanel != null)
         {

@@ -16,6 +16,8 @@ public class PauseMenuController : MonoBehaviour
     public GameObject pausePanel;
     public Slider volumeSlider;
     public TextMeshProUGUI volumePercentText;
+    public Slider musicVolumeSlider;
+    public TextMeshProUGUI musicVolumePercentText;
     public Button resumeButton;
     public Button mainMenuButton;
     public Button quitButton;
@@ -49,6 +51,13 @@ public class PauseMenuController : MonoBehaviour
             volumeSlider.SetValueWithoutNotify(GameAudioManager.Instance.MasterVolume);
             UpdateVolumeLabel(volumeSlider.value);
             volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
+        }
+
+        if (musicVolumeSlider != null)
+        {
+            musicVolumeSlider.SetValueWithoutNotify(GameAudioManager.Instance.MusicVolume);
+            UpdateMusicVolumeLabel(musicVolumeSlider.value);
+            musicVolumeSlider.onValueChanged.AddListener(OnMusicVolumeChanged);
         }
 
         if (resumeButton != null)
@@ -98,6 +107,12 @@ public class PauseMenuController : MonoBehaviour
             UpdateVolumeLabel(volumeSlider.value);
         }
 
+        if (musicVolumeSlider != null)
+        {
+            musicVolumeSlider.SetValueWithoutNotify(GameAudioManager.Instance.MusicVolume);
+            UpdateMusicVolumeLabel(musicVolumeSlider.value);
+        }
+
         if (pausePanel != null)
         {
             pausePanel.SetActive(true);
@@ -122,11 +137,25 @@ public class PauseMenuController : MonoBehaviour
         UpdateVolumeLabel(val);
     }
 
+    private void OnMusicVolumeChanged(float val)
+    {
+        GameAudioManager.Instance.SetMusicVolume(val, playPreview: true);
+        UpdateMusicVolumeLabel(val);
+    }
+
     private void UpdateVolumeLabel(float val)
     {
         if (volumePercentText != null)
         {
-            volumePercentText.text = $"Громкость: {Mathf.RoundToInt(val * 100f)}%";
+            volumePercentText.text = $"Звук: {Mathf.RoundToInt(val * 100f)}%";
+        }
+    }
+
+    private void UpdateMusicVolumeLabel(float val)
+    {
+        if (musicVolumePercentText != null)
+        {
+            musicVolumePercentText.text = $"Музыка: {Mathf.RoundToInt(val * 100f)}%";
         }
     }
 
@@ -187,7 +216,7 @@ public class PauseMenuController : MonoBehaviour
         GameObject windowObj = new GameObject("MenuWindow");
         windowObj.transform.SetParent(panelObj.transform, false);
         var winRt = windowObj.AddComponent<RectTransform>();
-        winRt.sizeDelta = new Vector2(460, 420);
+        winRt.sizeDelta = new Vector2(460, 500);
         winRt.anchoredPosition = Vector2.zero;
         var winImg = windowObj.AddComponent<Image>();
         winImg.color = new Color(0.12f, 0.14f, 0.18f, 0.98f);
@@ -219,27 +248,9 @@ public class PauseMenuController : MonoBehaviour
         // Кнопка "Продолжить"
         resumeButton = CreateStyledButton(windowObj.transform, "Продолжить", new Color(0.2f, 0.55f, 0.3f));
 
-        // Контейнер ползунка громкости
-        GameObject volContainer = new GameObject("VolumeContainer");
-        volContainer.transform.SetParent(windowObj.transform, false);
-        var volRt = volContainer.AddComponent<RectTransform>();
-        volRt.sizeDelta = new Vector2(380, 60);
-        var volVlg = volContainer.AddComponent<VerticalLayoutGroup>();
-        volVlg.spacing = 6;
-        volVlg.childAlignment = TextAnchor.MiddleCenter;
-        volVlg.childControlWidth = true;
-        volVlg.childControlHeight = false;
-
-        GameObject volLabelObj = new GameObject("VolumeLabel");
-        volLabelObj.transform.SetParent(volContainer.transform, false);
-        volumePercentText = volLabelObj.AddComponent<TextMeshProUGUI>();
-        volumePercentText.fontSize = 20;
-        volumePercentText.alignment = TextAlignmentOptions.Center;
-        volumePercentText.color = new Color(0.9f, 0.9f, 0.95f);
-        volLabelObj.GetComponent<RectTransform>().sizeDelta = new Vector2(380, 24);
-
-        // Ползунок (Slider)
-        volumeSlider = CreateStyledSlider(volContainer.transform);
+        // Ползунки громкости (общая и музыка)
+        volumeSlider = CreateSliderBlock(windowObj.transform, "VolumeContainer", "VolumeLabel", out volumePercentText);
+        musicVolumeSlider = CreateSliderBlock(windowObj.transform, "MusicVolumeContainer", "MusicVolumeLabel", out musicVolumePercentText);
 
         // Кнопка "В главное меню"
         mainMenuButton = CreateStyledButton(windowObj.transform, "В главное меню", new Color(0.35f, 0.35f, 0.45f));
@@ -248,6 +259,29 @@ public class PauseMenuController : MonoBehaviour
         quitButton = CreateStyledButton(windowObj.transform, "Выход из игры", new Color(0.55f, 0.2f, 0.2f));
 
         pausePanel.SetActive(false);
+    }
+
+    private Slider CreateSliderBlock(Transform parent, string containerName, string labelName, out TextMeshProUGUI labelText)
+    {
+        GameObject containerObj = new GameObject(containerName);
+        containerObj.transform.SetParent(parent, false);
+        var containerRt = containerObj.AddComponent<RectTransform>();
+        containerRt.sizeDelta = new Vector2(380, 60);
+        var containerVlg = containerObj.AddComponent<VerticalLayoutGroup>();
+        containerVlg.spacing = 6;
+        containerVlg.childAlignment = TextAnchor.MiddleCenter;
+        containerVlg.childControlWidth = true;
+        containerVlg.childControlHeight = false;
+
+        GameObject labelObj = new GameObject(labelName);
+        labelObj.transform.SetParent(containerObj.transform, false);
+        labelText = labelObj.AddComponent<TextMeshProUGUI>();
+        labelText.fontSize = 20;
+        labelText.alignment = TextAlignmentOptions.Center;
+        labelText.color = new Color(0.9f, 0.9f, 0.95f);
+        labelObj.GetComponent<RectTransform>().sizeDelta = new Vector2(380, 24);
+
+        return CreateStyledSlider(containerObj.transform);
     }
 
     private Button CreateStyledButton(Transform parent, string label, Color bgColor)

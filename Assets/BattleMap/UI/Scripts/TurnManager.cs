@@ -14,12 +14,24 @@ public enum GameTurnState
 
 public class TurnManager : MonoBehaviour
 {
-    public static TurnManager Instance { get; private set; }
+    private static TurnManager _instance;
+    public static TurnManager Instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                _instance = FindFirstObjectByType<TurnManager>();
+            }
+            return _instance;
+        }
+    }
 
     [Header("Состояние хода")]
     public GameTurnState currentState = GameTurnState.Deployment;
     public int currentTurnNumber = 1;
     public bool isBattleOver = false;
+    [HideInInspector] public int soulsEarnedThisBattle = 0;
 
     [Header("Список юнитов на арене")]
     public List<Unit> allUnits = new List<Unit>();
@@ -38,12 +50,18 @@ public class TurnManager : MonoBehaviour
 
     private void Awake()
     {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        if (_instance == null) _instance = this;
+        else if (_instance != this) Destroy(gameObject);
+    }
+
+    public static void SetInstanceForTests(TurnManager instance)
+    {
+        _instance = instance;
     }
 
     private void Start()
     {
+        soulsEarnedThisBattle = 0;
         InitEndTurnButton();
         InitSpeedIndicator();
         StartCoroutine(InitTurnRoutine());
@@ -189,6 +207,7 @@ public class TurnManager : MonoBehaviour
     private void OnDestroy()
     {
         Time.timeScale = 1.0f;
+        if (_instance == this) _instance = null;
     }
 
     private void InitEndTurnButton()
